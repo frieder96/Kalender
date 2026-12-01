@@ -1934,6 +1934,11 @@ window.applyCustomStart = applyCustomStart;
 window.applyNoBlood = applyNoBlood;
 window.applyNoRecall = applyNoRecall;
 window.shiftTime = shiftTime;
+// Telomer/GLP-1: Die manuelle Startzeit wird intern als Blutabnahme-Start gespeichert (Slot-Raster), im Slot angezeigt wird aber die
+// Termin-/Einladungszeit (T0/T2: 15 Min früher, T1: gleich). Eingabe + Anzeige verwenden deshalb die ANGEZEIGTE Zeit.
+window.telTimeOffset = termin => termin==='T1' ? 0 : 15;
+window.telShownTime = (stored, termin) => stored ? shiftTime(stored, -window.telTimeOffset(termin)) : '';
+window.telStoredTime = (shown, termin) => shiftTime(shown, window.telTimeOffset(termin));
 
 // T0: 4 slots per day (all 4 days identical)
 // Slot 1 (07:30) & Slot 3 (09:00): Einschluss→Frühstück→Isokinetik/Sportmotorik→MMS
@@ -4222,8 +4227,8 @@ window.setCustomStartTime = async (bookingId, defaultTime) => {
 window.setTelCustomStartTime = async (bookingId, defaultTime) => {
   if(!isAdmin()){toast('Keine Berechtigung',true);return;}
   const bk = TEL_BOOKINGS[bookingId]; if(!bk){toast('Buchung nicht gefunden',true);return;}
-  const current = bk.customStartTime || defaultTime;
-  const input = prompt(`Neue Startzeit (Format HH:MM)\nAktuell: ${current}${bk.customStartTime?' (manuell)':' (Slot-Default)'}\n\nLeer lassen oder "x" um manuelle Zeit zu entfernen.`, current);
+  const current = window.telShownTime(bk.customStartTime || defaultTime, bk.termin);
+  const input = prompt(`Neue Uhrzeit des Termins (Format HH:MM, so wie im Slot angezeigt)\nAktuell: ${current}${bk.customStartTime?' (manuell)':' (Slot-Standard)'}\n\nLeer lassen oder "x" um manuelle Zeit zu entfernen.`, current);
   if(input === null) return;
   const trimmed = input.trim();
   if(trimmed === '' || trimmed.toLowerCase() === 'x') {
@@ -4235,10 +4240,11 @@ window.setTelCustomStartTime = async (bookingId, defaultTime) => {
   }
   if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(trimmed)){toast('Ungültige Zeit (z.B. 08:30)',true);return;}
   const [hh, mm] = trimmed.split(':');
-  const norm = `${String(parseInt(hh)).padStart(2,'0')}:${mm}`;
+  const shown = `${String(parseInt(hh)).padStart(2,'0')}:${mm}`;
+  const norm = window.telStoredTime(shown, bk.termin);
   try {
     await updateDoc(doc(db,'tel_bookings',bookingId),{customStartTime:norm, updated:Date.now()});
-    toast(`Startzeit auf ${norm} gesetzt ✓`);
+    toast(`Termin-Uhrzeit auf ${shown} gesetzt ✓`);
   } catch(e){toast('Fehler: '+e.message,true);}
 };
 
@@ -4246,8 +4252,8 @@ window.setTelCustomStartTime = async (bookingId, defaultTime) => {
 window.setGlpCustomStartTime = async (bookingId, defaultTime) => {
   if(!isAdmin()){toast('Keine Berechtigung',true);return;}
   const bk = GLP_BOOKINGS[bookingId]; if(!bk){toast('Buchung nicht gefunden',true);return;}
-  const current = bk.customStartTime || defaultTime;
-  const input = prompt(`Neue Startzeit (Format HH:MM)\nAktuell: ${current}${bk.customStartTime?' (manuell)':' (Slot-Default)'}\n\nLeer lassen oder "x" um manuelle Zeit zu entfernen.`, current);
+  const current = window.telShownTime(bk.customStartTime || defaultTime, bk.termin);
+  const input = prompt(`Neue Uhrzeit des Termins (Format HH:MM, so wie im Slot angezeigt)\nAktuell: ${current}${bk.customStartTime?' (manuell)':' (Slot-Standard)'}\n\nLeer lassen oder "x" um manuelle Zeit zu entfernen.`, current);
   if(input === null) return;
   const trimmed = input.trim();
   if(trimmed === '' || trimmed.toLowerCase() === 'x') {
@@ -4259,10 +4265,11 @@ window.setGlpCustomStartTime = async (bookingId, defaultTime) => {
   }
   if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(trimmed)){toast('Ungültige Zeit (z.B. 08:30)',true);return;}
   const [hh, mm] = trimmed.split(':');
-  const norm = `${String(parseInt(hh)).padStart(2,'0')}:${mm}`;
+  const shown = `${String(parseInt(hh)).padStart(2,'0')}:${mm}`;
+  const norm = window.telStoredTime(shown, bk.termin);
   try {
     await updateDoc(doc(db,'glp_bookings',bookingId),{customStartTime:norm, updated:Date.now()});
-    toast(`Startzeit auf ${norm} gesetzt ✓`);
+    toast(`Termin-Uhrzeit auf ${shown} gesetzt ✓`);
   } catch(e){toast('Fehler: '+e.message,true);}
 };
 
@@ -8373,7 +8380,7 @@ function _accDs(w, day){ var o = ACC_DAYOFF[day]; if(w===undefined||w===null||o=
 function _accEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function _accSlotTime(list, slot){ var s=(list||[]).find(function(x){ return Number(x.slot)===Number(slot); }); return s ? (s.blutStart||'') : ''; }
 function _accTelGlpTime(termin, slot, custom){
-  if(custom) return custom;
+  if(custom) return window.telShownTime(custom, termin);
   var base = ['08:00','08:00','08:30','08:30'][Number(slot)-1] || ''; if(!base) return '';
   if(termin==='T1') return base;
   var p = base.split(':').map(Number), t = p[0]*60+p[1]-15; return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
@@ -11796,7 +11803,7 @@ window.renderTelKalender = function() {
               ? 'removeTelBooking(\'' + telP._telBookingId + '\')'
               : 'removeTelAssignLegacy(\'' + telP._id + '\',\'' + _telTermin + '\')';
             var _telClockBtn = (isAdmin && telP._telBookingId)
-              ? '<button style="background:' + (telP._customStart?'#FFF3E0':'none') + ';border:1px solid ' + (telP._customStart?'#FFB74D':'transparent') + ';color:' + (telP._customStart?'#E65100':'#888') + ';cursor:pointer;font-size:11px;padding:1px 5px;border-radius:4px" onclick="setTelCustomStartTime(\'' + telP._telBookingId + '\',\'' + s.blutStart + '\')" title="' + (telP._customStart?'Aktuell: '+telP._customStart+' (manuell)':'Startzeit individuell anpassen') + '">⏰</button>'
+              ? '<button style="background:' + (telP._customStart?'#FFF3E0':'none') + ';border:1px solid ' + (telP._customStart?'#FFB74D':'transparent') + ';color:' + (telP._customStart?'#E65100':'#888') + ';cursor:pointer;font-size:11px;padding:1px 5px;border-radius:4px" onclick="setTelCustomStartTime(\'' + telP._telBookingId + '\',\'' + s.blutStart + '\')" title="' + (telP._customStart?'Aktuell: '+window.telShownTime(telP._customStart, _telTermin)+' (manuell)':'Startzeit individuell anpassen') + '">⏰</button>'
               : '';
             html += '<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;flex-wrap:wrap">'
               + '<span style="background:#EAD4CB;color:#4A2A1F;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;border:1px solid #C9A999;cursor:pointer" title="Zur Erinnerung dieser Person" onclick="telGoToErinnerung(\'' + telP.tid + '\')">' + telP.tid + (telP.aufpassen?' ⚠️':'') + '</span>'
@@ -11806,7 +11813,7 @@ window.renderTelKalender = function() {
               + _telClockBtn
               + (isAdmin ? '<button style="background:none;border:none;color:#888;cursor:pointer;font-size:11px;margin-left:auto" onclick="' + _removeFn + '" title="Buchung entfernen">✕</button>' : '')
               + '</div>'
-              + (telP._customStart ? '<div style="font-size:9.5px;color:#E65100;font-style:italic;margin-bottom:4px">⏰ Manuelle Startzeit: ' + telP._customStart + '</div>' : '')
+              + (telP._customStart ? '<div style="font-size:9.5px;color:#E65100;font-style:italic;margin-bottom:4px">⏰ Manuelle Uhrzeit: ' + window.telShownTime(telP._customStart, _telTermin) + '</div>' : '')
               + (function(){
                   var esc=function(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
                   var notes=[];
@@ -12170,7 +12177,7 @@ window.exportTelProbanden = function() {
     return kwFn ? kwFn(wMon(w)) : '';
   };
   var timeOf = function(termin, slot, customStart) {
-    if(customStart) return customStart + ' ⏰';
+    if(customStart) return window.telShownTime(customStart, termin) + ' ⏰';
     if(!slot) return '';
     // T1 Sessions haben keine Vorbesprechung → startet bei blutStart, sonst 15 Min früher
     var base = TEL_SLOT_TIME[Number(slot)-1] || '';
@@ -13276,7 +13283,7 @@ window.renderGlpKalender = function() {
               ? 'removeGlpBooking(\'' + glpP._glpBookingId + '\')'
               : 'removeGlpAssignLegacy(\'' + glpP._id + '\',\'' + _glpTermin + '\')';
             var _glpClockBtn = (isAdmin && glpP._glpBookingId)
-              ? '<button style="background:' + (glpP._customStart?'#FFF3E0':'none') + ';border:1px solid ' + (glpP._customStart?'#FFB74D':'transparent') + ';color:' + (glpP._customStart?'#E65100':'#888') + ';cursor:pointer;font-size:11px;padding:1px 5px;border-radius:4px" onclick="setGlpCustomStartTime(\'' + glpP._glpBookingId + '\',\'' + s.blutStart + '\')" title="' + (glpP._customStart?'Aktuell: '+glpP._customStart+' (manuell)':'Startzeit individuell anpassen') + '">⏰</button>'
+              ? '<button style="background:' + (glpP._customStart?'#FFF3E0':'none') + ';border:1px solid ' + (glpP._customStart?'#FFB74D':'transparent') + ';color:' + (glpP._customStart?'#E65100':'#888') + ';cursor:pointer;font-size:11px;padding:1px 5px;border-radius:4px" onclick="setGlpCustomStartTime(\'' + glpP._glpBookingId + '\',\'' + s.blutStart + '\')" title="' + (glpP._customStart?'Aktuell: '+window.telShownTime(glpP._customStart, _glpTermin)+' (manuell)':'Startzeit individuell anpassen') + '">⏰</button>'
               : '';
             html += '<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;flex-wrap:wrap">'
               + '<span style="background:#CDEBE8;color:#0F4A46;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;border:1px solid #7FC4BE;cursor:pointer" title="Zur Erinnerung dieser Person" onclick="glpGoToErinnerung(\'' + glpP.tid + '\')">' + glpP.tid + (glpP.aufpassen?' ⚠️':'') + '</span>'
@@ -13286,7 +13293,7 @@ window.renderGlpKalender = function() {
               + _glpClockBtn
               + (isAdmin ? '<button style="background:none;border:none;color:#888;cursor:pointer;font-size:11px;margin-left:auto" onclick="' + _removeFn + '" title="Buchung entfernen">✕</button>' : '')
               + '</div>'
-              + (glpP._customStart ? '<div style="font-size:9.5px;color:#E65100;font-style:italic;margin-bottom:4px">⏰ Manuelle Startzeit: ' + glpP._customStart + '</div>' : '')
+              + (glpP._customStart ? '<div style="font-size:9.5px;color:#E65100;font-style:italic;margin-bottom:4px">⏰ Manuelle Uhrzeit: ' + window.telShownTime(glpP._customStart, _glpTermin) + '</div>' : '')
               + (function(){
                   var esc=function(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
                   var notes=[];
@@ -13650,7 +13657,7 @@ window.exportGlpProbanden = function() {
     return kwFn ? kwFn(wMon(w)) : '';
   };
   var timeOf = function(termin, slot, customStart) {
-    if(customStart) return customStart + ' ⏰';
+    if(customStart) return window.telShownTime(customStart, termin) + ' ⏰';
     if(!slot) return '';
     // T1 Sessions haben keine Vorbesprechung → startet bei blutStart, sonst 15 Min früher
     var base = GLP_SLOT_TIME[Number(slot)-1] || '';
