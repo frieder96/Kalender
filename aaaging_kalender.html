@@ -11548,6 +11548,7 @@ window.renderTelKalender = function() {
       + dayLockBtn
       + '</div>'
       + (hd ? '' : window.teamRowHtml('TELBIA_' + _telCW + '_' + d.label, 'BIA', 3, d.label + ' · KW ' + (kwFn?kwFn(mo):'') + ' (Telomer)', dateStr, '⚖️', '#EFF8F1', '#B7D9BF', '#1F5A33'))
+      + (hd ? '' : window.teamRowHtml('TELUZA_' + _telCW + '_' + d.label, 'Probenverarbeitung UZA', 1, d.label + ' · KW ' + (kwFn?kwFn(mo):'') + ' (Telomer)', dateStr, '🧪', '#F1EEF9', '#CFC4E8', '#4A3A7A'))
       + '<div style="background:#fff;border:1px solid var(--g2);border-top:none;border-radius:0 0 var(--r) var(--r);padding:6px;min-height:200px">';
 
     if(hd) {
