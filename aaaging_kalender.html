@@ -2584,10 +2584,10 @@ function startDB() {
     ROOM_BLOCKS={}; snap.forEach(d=>{ROOM_BLOCKS[d.id]={...d.data(),_id:d.id}}); renderRoomBlockList();
   });
   onSnapshot(collection(db,'eeg_bookings'), snap => {
-    EEG_BOOKINGS={}; snap.forEach(d=>{EEG_BOOKINGS[d.id]={...d.data(),_id:d.id}}); renderWeek();
+    EEG_BOOKINGS={}; snap.forEach(d=>{EEG_BOOKINGS[d.id]={...d.data(),_id:d.id}}); window._EEG_BOOKINGS=EEG_BOOKINGS; renderWeek();
   });
   onSnapshot(collection(db,'mrt_bookings'), snap => {
-    MRT_BOOKINGS={}; snap.forEach(d=>{MRT_BOOKINGS[d.id]={...d.data(),_id:d.id}}); renderWeek();
+    MRT_BOOKINGS={}; snap.forEach(d=>{MRT_BOOKINGS[d.id]={...d.data(),_id:d.id}}); window._MRT_BOOKINGS=MRT_BOOKINGS; renderWeek();
   });
   onSnapshot(collection(db,'mrt_slots'), snap => {
     MRT_SLOTS={}; snap.forEach(d=>{MRT_SLOTS[d.id]={...d.data(),_id:d.id}}); renderWeek();
@@ -2955,7 +2955,7 @@ function renderWeek() {
         : _telBlocks
           ? _aaCrossInfo + `<div class="prow" style="background:#EAD4CB;border-radius:4px;padding:6px 8px"><span style="font-size:10px;color:#4A2A1F;font-weight:700;margin-right:6px">🧬 TELOMER ${_telTermin}</span><span style="background:#EAD4CB;color:#4A2A1F;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid #C9A999">${_telBooking.tid}${_telBooking.aufpassen?' ⚠️':''}</span></div>`
         : p
-          ? _aaCrossInfo + _telWarn + `<div class="prow"><span class="pbadge">${p.pid}${p.aufpassen?` <span style="color:#E65100">⚠️</span>`:''}${p.bloodIssue?` <span style="color:#B85010" title="Blutabnahme beim letzten Mal problematisch">🩸❗</span>`:''}</span><span class="lbadge">${p.lnr}</span>${_tBadge}${isAdmin()?`<button class="btn btn-xs" onclick="openEditProband('${p._id}')">✎</button>${_clockBtn}${_bloodBtn}${_bloodWarnBtn}${p._tBookingId?`<button class="btn btn-xs btn-d" onclick="removeTBooking('${p._tBookingId}')" title="Buchung entfernen">✕</button>`:`<button class="btn btn-xs btn-d" onclick="removeSlotAssignment('${p._id}','${getSubTermin(curTermin,d.label)}','${d.label}',${s.slot})" title="Termin entfernen">✕</button>`}`:''}${p._customStart?`<div style="font-size:9.5px;color:#E65100;font-style:italic;margin-top:2px">⏰ Manuelle Startzeit: ${p._customStart}</div>`:''}${p._noBlood?'<div style="font-size:9.5px;color:#C8102E;font-style:italic;margin-top:2px">🩸̶ ohne Blutabnahme · Zeiten −15 Min</div>':''}${p.bloodIssue&&_slotHasBlood&&!p._noBlood?'<div style="font-size:9.5px;color:#B85010;font-style:italic;margin-top:2px">🩸❗ Blutabnahme beim letzten Mal problematisch</div>':''}${_autoNoRecall?'<div style="font-size:9.5px;color:#7B1FA2;font-style:italic;margin-top:2px">📋 ohne 24h Recall (nur in T2.2/T3.2)</div>':''}${(curTermin==='T0' && p.notiz)?`<div style="font-size:10.5px;color:var(--g5);font-style:italic;margin-top:4px;padding:4px 6px;background:var(--g1);border-radius:3px;line-height:1.3">📝 ${p.notiz.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`:''}</div>`
+          ? _aaCrossInfo + _telWarn + `<div class="prow"><span class="pbadge" style="cursor:pointer" title="Probanden-Konto öffnen" onclick="accOpen('aaa','${p._id}')">${p.pid}${p.aufpassen?` <span style="color:#E65100">⚠️</span>`:''}${p.bloodIssue?` <span style="color:#B85010" title="Blutabnahme beim letzten Mal problematisch">🩸❗</span>`:''}</span><span class="lbadge">${p.lnr}</span>${_tBadge}${isAdmin()?`<button class="btn btn-xs" onclick="openEditProband('${p._id}')">✎</button>${_clockBtn}${_bloodBtn}${_bloodWarnBtn}${p._tBookingId?`<button class="btn btn-xs btn-d" onclick="removeTBooking('${p._tBookingId}')" title="Buchung entfernen">✕</button>`:`<button class="btn btn-xs btn-d" onclick="removeSlotAssignment('${p._id}','${getSubTermin(curTermin,d.label)}','${d.label}',${s.slot})" title="Termin entfernen">✕</button>`}`:''}${p._customStart?`<div style="font-size:9.5px;color:#E65100;font-style:italic;margin-top:2px">⏰ Manuelle Startzeit: ${p._customStart}</div>`:''}${p._noBlood?'<div style="font-size:9.5px;color:#C8102E;font-style:italic;margin-top:2px">🩸̶ ohne Blutabnahme · Zeiten −15 Min</div>':''}${p.bloodIssue&&_slotHasBlood&&!p._noBlood?'<div style="font-size:9.5px;color:#B85010;font-style:italic;margin-top:2px">🩸❗ Blutabnahme beim letzten Mal problematisch</div>':''}${_autoNoRecall?'<div style="font-size:9.5px;color:#7B1FA2;font-style:italic;margin-top:2px">📋 ohne 24h Recall (nur in T2.2/T3.2)</div>':''}${(curTermin==='T0' && p.notiz)?`<div style="font-size:10.5px;color:var(--g5);font-style:italic;margin-top:4px;padding:4px 6px;background:var(--g1);border-radius:3px;line-height:1.3">📝 ${p.notiz.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`:''}</div>`
           : _aaCrossInfo + _telWarn + `<div class="prow"><span class="nop">Nicht belegt</span>${isAdmin()?`<button class="btn btn-xs btn-p" onclick="openAddProbandSlot(${cW},'${curTermin==='T1' ? getDayLayout(cW,d.label) : getSubTermin(curTermin,d.label)}','${d.label}',${s.slot})">+ Zuweisen</button>`:''}</div>`;
 
       const measRows=s.measures.map(m=>{
@@ -3119,7 +3119,7 @@ function renderWeek() {
     const famCards = curTermin==='T1' ? getFamSlotsForDay(cW, d.label).map((t,fi) => {
       const bk = byFAM(cW, d.label, t);
       const proHtml = bk
-        ? `<span class="pbadge" style="font-size:10px">${bk.pid}</span><span class="lbadge" style="font-size:10px">${bk.lnr}</span>${isAdmin()?`<button class="btn btn-xs btn-d" onclick="delFAMBooking('${bk._id}')">✕</button>`:''}`
+        ? `<span class="pbadge" style="font-size:10px;cursor:pointer" title="Probanden-Konto öffnen" onclick="accOpen('aaa','${bk.probandId||''}')">${bk.pid}</span><span class="lbadge" style="font-size:10px">${bk.lnr}</span>${isAdmin()?`<button class="btn btn-xs btn-d" onclick="delFAMBooking('${bk._id}')">✕</button>`:''}`
         : `<span class="nop" style="font-size:10px">Nicht belegt</span>${isAdmin()?`<button class="btn btn-xs btn-p" onclick="openFAMBookModal(${cW},'${d.label}','${t}')">+ Zuweisen</button>`:''}`;
       const delSlotBtn = isAdmin()
         ? `<button class="slot-lock-btn" onclick="delFamSlotTime(${cW},'${d.label}','${t}')" title="Slot entfernen" style="color:#C8102E;font-size:10px">✕</button>` : '';
@@ -3146,7 +3146,7 @@ function renderWeek() {
         </div>
         <div class="sc-body">
           <div class="prow" style="flex-wrap:wrap">
-            ${rp?`<span class="pbadge" style="font-size:10px">${rp.pid}</span><span class="lbadge" style="font-size:10px">${rp.lnr}</span>`:'<span class="nop" style="font-size:10px">Proband nicht gefunden</span>'}
+            ${rp?`<span class="pbadge" style="font-size:10px;cursor:pointer" title="Probanden-Konto öffnen" onclick="accOpen('aaa','${rp._id||''}')">${rp.pid}</span><span class="lbadge" style="font-size:10px">${rp.lnr}</span>`:'<span class="nop" style="font-size:10px">Proband nicht gefunden</span>'}
             ${rm?`<span class="team-chip" style="font-size:10px">${rm.name}</span>`:''}
             ${canRecall()?`<button class="btn btn-xs" onclick="openEditRecall('${r._id}')">✎</button><button class="btn btn-xs btn-d" onclick="delRecall('${r._id}')">✕</button>`:''}
           </div>
@@ -3234,7 +3234,7 @@ function renderEEGWeek() {
       const proHtml = isSp
         ? `<div class="blocked-banner">🔒 <strong>Gesperrt</strong>${isSp.grund?` · ${isSp.grund}`:''}</div>`
         : bk
-          ? `<div class="prow"><span class="pbadge">${bk.pid}</span><span class="lbadge">${bk.lnr}</span>${bk.termin?`<span style="background:#E8F0FF;color:#1E4FCC;border:1px solid #B5C8F5;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700">${bk.termin}</span>`:''}${isAdmin()?`<button class="btn btn-xs btn-d" onclick="delEEGBooking('${bk._id}')">✕</button>`:''}</div>${bk.note?`<div style="font-size:11px;color:#5D4037;margin-top:4px;padding:5px 8px;background:#FFF8E1;border:1px solid #FFE082;border-radius:4px;line-height:1.35">📝 ${bk.note.replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}</div>`:''}`
+          ? `<div class="prow"><span class="pbadge" style="cursor:pointer" title="Probanden-Konto öffnen" onclick="accOpen('aaa','${bk.probandId||''}')">${bk.pid}</span><span class="lbadge">${bk.lnr}</span>${bk.termin?`<span style="background:#E8F0FF;color:#1E4FCC;border:1px solid #B5C8F5;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700">${bk.termin}</span>`:''}${isAdmin()?`<button class="btn btn-xs btn-d" onclick="delEEGBooking('${bk._id}')">✕</button>`:''}</div>${bk.note?`<div style="font-size:11px;color:#5D4037;margin-top:4px;padding:5px 8px;background:#FFF8E1;border:1px solid #FFE082;border-radius:4px;line-height:1.35">📝 ${bk.note.replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}</div>`:''}`
           : `<div class="prow"><span class="nop">Nicht belegt</span>${isAdmin()&&!daySperre?`<button class="btn btn-xs btn-p" onclick="openEEGBookModal(${cW},'${d.label}',${s.slot})">+ Zuweisen</button>`:''}</div>`;
 
       const lockIcon = isAdmin()
@@ -3341,7 +3341,7 @@ function renderMRTWeek() {
           const proHtml = isSp
             ? `<div class="blocked-banner">🔒 <strong>Gesperrt</strong></div>`
             : bk
-              ? `<div class="prow"><span class="pbadge">${bk.pid}</span><span class="lbadge">${bk.lnr}</span>${bk.termin?`<span style="background:#E8F0FF;color:#1E4FCC;border:1px solid #B5C8F5;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700">${bk.termin}</span>`:''}${isAdmin()?`<button class="btn btn-xs btn-d" onclick="delMRTBooking('${bk._id}')">✕</button>`:''}</div>${bk.note?`<div style="font-size:10.5px;color:var(--g5);font-style:italic;margin-top:3px;padding:3px 6px;background:var(--g1);border-radius:3px">📝 ${bk.note}</div>`:''}`
+              ? `<div class="prow"><span class="pbadge" style="cursor:pointer" title="Probanden-Konto öffnen" onclick="accOpen('aaa','${bk.probandId||''}')">${bk.pid}</span><span class="lbadge">${bk.lnr}</span>${bk.termin?`<span style="background:#E8F0FF;color:#1E4FCC;border:1px solid #B5C8F5;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700">${bk.termin}</span>`:''}${isAdmin()?`<button class="btn btn-xs btn-d" onclick="delMRTBooking('${bk._id}')">✕</button>`:''}</div>${bk.note?`<div style="font-size:10.5px;color:var(--g5);font-style:italic;margin-top:3px;padding:3px 6px;background:var(--g1);border-radius:3px">📝 ${bk.note}</div>`:''}`
               : `<div class="prow"><span class="nop">Nicht belegt</span>${isAdmin()&&!daySperre?`<button class="btn btn-xs btn-p" onclick="openMRTBookModal(${cW},'${d.label}','${t}')">+ Zuweisen</button>`:''}</div>`;
 
           const lockIcon = isAdmin()
@@ -3437,7 +3437,7 @@ function renderFAMWeek() {
           const proHtml = isSp
             ? `<div class="blocked-banner">🔒 <strong>Gesperrt</strong></div>`
             : bk
-              ? `<div class="prow"><span class="pbadge">${bk.pid}</span><span class="lbadge">${bk.lnr}</span>${isAdmin()?`<button class="btn btn-xs btn-d" onclick="delFAMBooking('${bk._id}')">✕</button>`:''}</div>${bk.note?`<div style="font-size:10.5px;color:var(--g5);font-style:italic;margin-top:3px;padding:3px 6px;background:var(--g1);border-radius:3px">📝 ${bk.note}</div>`:''}`
+              ? `<div class="prow"><span class="pbadge" style="cursor:pointer" title="Probanden-Konto öffnen" onclick="accOpen('aaa','${bk.probandId||''}')">${bk.pid}</span><span class="lbadge">${bk.lnr}</span>${isAdmin()?`<button class="btn btn-xs btn-d" onclick="delFAMBooking('${bk._id}')">✕</button>`:''}</div>${bk.note?`<div style="font-size:10.5px;color:var(--g5);font-style:italic;margin-top:3px;padding:3px 6px;background:var(--g1);border-radius:3px">📝 ${bk.note}</div>`:''}`
               : `<div class="prow"><span class="nop">Nicht belegt</span>${isAdmin()&&!daySperre?`<button class="btn btn-xs btn-p" onclick="openFAMBookModal(${cW},'${d.label}','${t}')">+ Zuweisen</button>`:''}</div>`;
 
           const personRow = !isSp ? `<div class="meas-row" style="margin-top:4px">
@@ -3675,7 +3675,7 @@ function renderTable() {
       ? `<div style="display:flex;flex-direction:column;gap:2px">${pRecalls.map(r=>`<span style="font-size:10px;white-space:nowrap"><span style="font-family:monospace;color:var(--bk)">${r.date?new Date(r.date+'T12:00').toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit'}):''}</span>${r.time?` ${r.time}`:''}${r.sachets?`<span style="color:#2E7D32;margin-left:3px">💊${r.sachets}</span>`:''}</span>`).join('')}</div>`
       : '<span style="color:var(--g4);font-size:11px">—</span>';
     return `<tr>
-      <td><span class="pbadge">${p.pid}</span></td>
+      <td><span class="pbadge" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="Probanden-Konto öffnen" onclick="accOpen('aaa','${p._id}')">${p.pid}</span></td>
       <td><span class="lbadge">${p.lnr}</span></td>
       <td>${t0}</td><td>${t11}</td><td>${t12}</td><td>${recallCell}</td>
       <td>${t21}</td><td>${t22}</td><td>${t31}</td><td>${t32}</td>
@@ -3847,7 +3847,7 @@ function renderRecalls() {
     return `<div class="recall-card">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
-          ${p?`<span class="pbadge">${p.pid}</span><span class="lbadge">${p.lnr}</span>`:`<span style="color:var(--g4);font-size:12px">Proband nicht gefunden</span>`}
+          ${p?`<span class="pbadge" style="cursor:pointer" title="Probanden-Konto öffnen" onclick="accOpen('aaa','${p._id}')">${p.pid}</span><span class="lbadge">${p.lnr}</span>`:`<span style="color:var(--g4);font-size:12px">Proband nicht gefunden</span>`}
           <span style="font-family:monospace;font-size:12px;color:var(--bk);font-weight:700">${r.date?new Date(r.date+'T12:00').toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}):''}</span>
           ${r.time?`<span style="font-family:monospace;font-size:12px;color:var(--g5)">${r.time} Uhr</span>`:''}
           ${r.mode?`<span style="font-size:11px;color:var(--g5)">${r.mode==='phone'?'📞 Telefonisch':'📍 Vor Ort'}</span>`:''}
@@ -7317,7 +7317,7 @@ function bhGetT12Booking(week,day,slot){
 function bhProbandLabel(pid){
   var p = (window._BH_PROBANDEN || {})[pid];
   if(!p) return {pid:'?', lnr:''};
-  return p.pid ? {pid:p.pid, lnr:p.lnr||''} : {pid:p.lnr||'?', lnr:'(keine ID)'};
+  return p.pid ? {pid:p.pid, lnr:p.lnr||'', id:pid} : {pid:p.lnr||'?', lnr:'(keine ID)', id:pid};
 }
 function _bhPLabel(p){ return p.pid ? (p.pid+' · '+(p.lnr||'')) : (p.lnr||'?'); }
 function _bhAssignKey(w, day, slot, label){
@@ -7852,7 +7852,7 @@ window.bhJumpNextT1 = function(){
 function _bhBtnX(onclick, color, txt){ return '<button onclick="'+onclick+'" style="background:none;border:none;color:'+color+';cursor:pointer;font-size:10px;padding:0 2px">'+txt+'</button>'; }
 function _bhBookedPill(time, p, editJs, delJs, bg, bd, extra, note){
   return '<div style="min-width:70px"><div style="background:'+bg+';border:1px solid '+bd+';border-radius:6px;padding:3px 6px;font-size:10px;display:flex;align-items:center;gap:3px">'
-    + (time?'<span style="font-family:monospace;color:#5E35B1">'+time+'</span>':'') + '<span style="font-weight:700">'+p.pid+'</span>'+(p.lnr?'<span style="color:#999">'+p.lnr+'</span>':'')
+    + (time?'<span style="font-family:monospace;color:#5E35B1">'+time+'</span>':'') + (p.id?'<span onclick="event.stopPropagation();bhOpenAccount(\''+p.id+'\')" title="Probanden-Konto öffnen" style="font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px">'+p.pid+'</span>':'<span style="font-weight:700">'+p.pid+'</span>')+(p.lnr?'<span style="color:#999">'+p.lnr+'</span>':'')
     + (note?'<span title="'+_bhEsc(note)+'">📝</span>':'')
     + '<span style="margin-left:auto;display:flex;gap:1px">'+_bhBtnX(editJs,'#4A90D9','✎')+_bhBtnX(delJs,'#C8102E','✕')+(extra||'')+'</span></div>'
     + (note?'<div style="font-size:9.5px;color:#555;background:#FFFBEA;border:1px solid #F1E3A6;border-radius:4px;padding:1px 5px;margin-top:1px;white-space:pre-wrap">'+_bhEsc(note)+'</div>':'')
@@ -8053,7 +8053,7 @@ function _bhRenderWeekEntry(e){
       }).join('');
       if(bk){
         var p = bhProbandLabel(bk.pid);
-        h += '<div style="display:flex;align-items:center;gap:4px;margin-top:4px"><span style="font-weight:700">'+p.pid+'</span><span style="color:#999">'+p.lnr+'</span>'+(bk.note?'<span title="'+_bhEsc(bk.note)+'">📝</span>':'')
+        h += '<div style="display:flex;align-items:center;gap:4px;margin-top:4px"><span onclick="bhOpenAccount(\''+p.id+'\')" title="Probanden-Konto öffnen" style="font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px">'+p.pid+'</span><span style="color:#999">'+p.lnr+'</span>'+(bk.note?'<span title="'+_bhEsc(bk.note)+'">📝</span>':'')
           + '<button onclick="openBHBook(\'t12\','+w+',\''+day+'\','+s.slot+',\''+bk._id+'\')" style="margin-left:auto;background:none;border:none;color:#4A90D9;cursor:pointer">✎</button>'
           + '<button onclick="delBHBooking(\'t12\',\''+bk._id+'\')" style="background:none;border:none;color:#C8102E;cursor:pointer">✕</button></div>'
           + (bk.note?'<div style="font-size:10px;color:#555;background:#FFFBEA;border:1px solid #F1E3A6;border-radius:4px;padding:2px 5px;margin-top:2px;white-space:pre-wrap">'+_bhEsc(bk.note)+'</div>':'') + _bhDupHtml(bk,'t12');
@@ -8252,20 +8252,20 @@ window.bhExportAppointments = function(){
 window._bhProbVisible = function(){ var e=document.getElementById('bh-proband-list'); return !!(e && e.offsetParent!==null); };
 // Alle Termine je Proband (aus allen BH-Buchungssammlungen) → {pid: [{ds,time,label,kind}]}
 function bhAppointmentsByProband(){
-  var out = {};
-  function add(pid, ds, time, label, kind){ if(!pid) return; (out[pid] = out[pid] || []).push({ds:ds, time:time||'', label:label, kind:kind}); }
+  var out = {}, cnt = {};
+  function add(pid, ds, time, label, kind, room, note){ if(!pid) return; var k=label+'|'+ds+'|'+(time||'')+'|'+(room||''); cnt[k]=(cnt[k]||0)+1; (out[pid] = out[pid] || []).push({ds:ds, time:time||'', label:label, kind:kind, room:room||'', note:note||'', k:k}); }
   var t0 = window._BH_T0_BOOKINGS||{}, ib = window._BH_INTRO_BOOKINGS||{}, t1 = window._BH_T1_BOOKINGS||{}, t12 = window._BH_T12_BOOKINGS||{}, fam = window._BH_FAM_BOOKINGS||{};
-  Object.keys(t0).forEach(function(k){ var b=t0[k]; add(b.pid, b.date, b.time, b.kind==='einschluss'?'Einführung':'T0 Blut', b.kind==='einschluss'?'intro':'t0'); });
-  Object.keys(ib).forEach(function(k){ var b=ib[k]; add(b.pid, b.date, b.time, 'Einführung', 'intro'); });
-  Object.keys(t1).forEach(function(k){ var b=t1[k], w=_bhNormWeek(b); add(b.pid, _bhWeekDs(w,0), b.time, bhTerminOfWeek(w)+' Blut', bhTerminOfWeek(w)==='T2'?'t2':'t1'); });
+  Object.keys(t0).forEach(function(k){ var b=t0[k]; add(b.pid, b.date, b.time, b.kind==='einschluss'?'Einführung':'T0 Blut', b.kind==='einschluss'?'intro':'t0', b.kind==='einschluss'?'':bhGetT0Room(b.date), b.note); });
+  Object.keys(ib).forEach(function(k){ var b=ib[k]; add(b.pid, b.date, b.time, 'Einführung', 'intro', '', b.note); });
+  Object.keys(t1).forEach(function(k){ var b=t1[k], w=_bhNormWeek(b); add(b.pid, _bhWeekDs(w,0), b.time, bhTerminOfWeek(w)+' Blut', bhTerminOfWeek(w)==='T2'?'t2':'t1', b.room, b.note); });
   Object.keys(t12).forEach(function(k){
     var b=t12[k], w=_bhNormWeek(b), tm = '';
     BH_T12_TEMPLATE.forEach(function(x){ if(Number(x.slot)===Number(b.slot)) tm = x.blutStart; });
     var tt = bhTerminOfWeek(w);
-    add(b.pid, _bhWeekDs(w, BH_DAYOFF[b.day]||0), tm, tt+'.2', tt==='T2'?'t2':'t1');
+    add(b.pid, _bhWeekDs(w, BH_DAYOFF[b.day]||0), tm, tt+'.2', tt==='T2'?'t2':'t1', '', b.note);
   });
-  Object.keys(fam).forEach(function(k){ var b=fam[k], w=_bhNormWeek(b); add(b.pid, _bhWeekDs(w, BH_DAYOFF[b.day]||0), b.time, 'Familiarisierung', 'fam'); });
-  Object.keys(out).forEach(function(pid){ out[pid].sort(function(a,b){ return (a.ds+(a.time||'')).localeCompare(b.ds+(b.time||'')); }); });
+  Object.keys(fam).forEach(function(k){ var b=fam[k], w=_bhNormWeek(b); add(b.pid, _bhWeekDs(w, BH_DAYOFF[b.day]||0), b.time, 'Familiarisierung', 'fam', '', b.note); });
+  Object.keys(out).forEach(function(pid){ out[pid].forEach(function(a){ a.dup = cnt[a.k]>1; }); out[pid].sort(function(a,b){ return (a.ds+(a.time||'')).localeCompare(b.ds+(b.time||'')); }); });
   return out;
 }
 window.renderBHProbanden = function(){
@@ -8306,20 +8306,196 @@ window.renderBHProbanden = function(){
     + '<th style="padding:10px;text-align:left;font-size:11px">Aktionen</th></tr></thead><tbody>';
   ps.forEach(function(p){
     html += '<tr style="border-top:1px solid var(--g2)'+(p.aufpassen?';background:#FFF8E1':'')+'">'
-      + '<td style="padding:8px 10px;font-weight:700">'+(p.aufpassen?'⚠️ ':'')+(p.pid?_bhEsc(p.pid):'<span style="color:var(--g4);font-weight:400;font-style:italic">noch keine ID</span>')+'</td>'
+      + '<td style="padding:8px 10px;font-weight:700;cursor:pointer" onclick="bhOpenAccount(\''+p._id+'\')" title="Probanden-Konto öffnen"><span style="text-decoration:underline dotted;text-underline-offset:3px;color:#5E35B1">'+(p.aufpassen?'⚠️ ':'')+(p.pid?_bhEsc(p.pid):'<span style="color:var(--g4);font-weight:400;font-style:italic">noch keine ID</span>')+'</span></td>'
       + '<td style="padding:8px 10px">'+(p.lnr||'—')+'</td>'
       + '<td style="padding:8px 10px;font-size:12px;color:var(--g5)">'+(p.notiz||'')+'</td>'
       + '<td style="padding:6px 10px">'+((apps[p._id]||[]).length ? (apps[p._id]||[]).map(function(a){
           var c = KC[a.kind]||KC.t1, past = a.ds < todayIso;
-          return '<span title="'+_bhEsc(a.label)+'" style="display:inline-block;background:'+c[0]+';border:1px solid '+c[1]+';color:'+c[2]+';border-radius:5px;padding:1px 6px;margin:1px 3px 1px 0;font-size:10.5px;white-space:nowrap'+(past?';opacity:.55':'')+((dFrom||dTo)&&inRange(a)?';box-shadow:0 0 0 2px '+c[2]+';opacity:1':'')+'"><b>'+_bhEsc(a.label)+'</b> '+_bhWd(a.ds)+' '+_bhShort(a.ds)+(a.time?' '+_bhEsc(a.time):'')+'</span>';
+          return '<span onclick="bhOpenAccount(\''+p._id+'\')" title="'+_bhEsc(a.label)+' – Konto öffnen" style="cursor:pointer;display:inline-block;background:'+c[0]+';border:1px solid '+c[1]+';color:'+c[2]+';border-radius:5px;padding:1px 6px;margin:1px 3px 1px 0;font-size:10.5px;white-space:nowrap'+(past?';opacity:.55':'')+((dFrom||dTo)&&inRange(a)?';box-shadow:0 0 0 2px '+c[2]+';opacity:1':'')+'"><b>'+_bhEsc(a.label)+'</b> '+_bhWd(a.ds)+' '+_bhShort(a.ds)+(a.time?' '+_bhEsc(a.time):'')+'</span>';
         }).join('') : '<span style="color:var(--g4);font-size:11px;font-style:italic">keine Termine</span>')+'</td>'
-      + '<td style="padding:8px 10px">'
+      + '<td style="padding:8px 10px"><button class="btn btn-xs" onclick="bhOpenAccount(\''+p._id+'\')">📂 Konto</button> '
       + (window.isAdmin && window.isAdmin() ? '<button class="btn btn-xs" onclick="openEditBHProband(\''+p._id+'\')">Bearbeiten</button> <button class="btn btn-xs btn-d" onclick="delBHProband(\''+p._id+'\')">Löschen</button>' : '')
       + '</td></tr>';
   });
   html += '</tbody></table>';
   el.innerHTML = html;
 };
+</script>
+
+<script>
+// ══ Brain-Health: Probanden-Konto (alle Untersuchungen je Proband) ══
+var BH_ACC_TYPES = [['Einführung','intro','🧭'],['T0 Blut','t0','🩸'],['Familiarisierung','fam','🏃'],['T1 Blut','t1','🩸'],['T1.2','t1','🧪'],['T2 Blut','t2','🩸'],['T2.2','t2','🧪']];
+var BH_ACC_KC = {t0:['#FFE4EC','#F1A9BF','#8C1D40'], intro:['#DDF0E2','#B9DCC2','#1F5A33'], fam:['#FFEFD8','#FFC380','#A65300'], t1:['#E0EBFF','#A7BFEC','#1E3F9C'], t2:['#F2E3F8','#D2A8E2','#5B167A']};
+window.bhOpenAccount = function(id){
+  var p = (window._BH_PROBANDEN||{})[id]; if(!p) return;
+  window._bhAccId = id;
+  var ov = document.getElementById('bh-acc-overlay');
+  if(!ov){ ov = document.createElement('div'); ov.id='bh-acc-overlay'; ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:800;display:flex;align-items:flex-start;justify-content:center;backdrop-filter:blur(6px);padding:20px 12px;overflow:auto'; ov.onclick=function(e){ if(e.target===ov) bhCloseAccount(); }; document.body.appendChild(ov); }
+  ov.style.display='flex';
+  ov.innerHTML = bhAccountHtml(id);
+};
+(function(){ var _o=window.renderBHCalendar; if(typeof _o==='function'){ window.renderBHCalendar=function(){ var r=_o.apply(this,arguments); try{ bhRefreshAccount(); }catch(e){} return r; }; } })();
+window.bhCloseAccount = function(){ var ov=document.getElementById('bh-acc-overlay'); if(ov) ov.style.display='none'; window._bhAccId=null; };
+window.bhRefreshAccount = function(){ var ov=document.getElementById('bh-acc-overlay'); if(ov && ov.style.display!=='none' && window._bhAccId) ov.innerHTML = bhAccountHtml(window._bhAccId); };
+function bhAccountHtml(id){
+  var p = (window._BH_PROBANDEN||{})[id]; if(!p) return '';
+  var apps = (bhAppointmentsByProband()[id]||[]).slice(), today = _localDate(new Date()), WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+  var past = apps.filter(function(a){ return a.ds<today; }), upc = apps.filter(function(a){ return a.ds>=today; });
+  var nxt = upc[0];
+  function fmt(ds){ var d=_bhDate(ds), x=ds.split('-'); return WD[d.getDay()]+', '+x[2]+'.'+x[1]+'.'+x[0]; }
+  function kpi(l,v,c,sub){ return '<div style="flex:1;min-width:130px;background:#fff;border:1px solid #E5E0F0;border-radius:10px;padding:9px 13px"><div style="font-size:10px;color:#999;letter-spacing:1.5px">'+l+'</div><div style="font-size:19px;font-weight:700;color:'+(c||'#222')+'">'+v+'</div>'+(sub?'<div style="font-size:11px;color:#888">'+sub+'</div>':'')+'</div>'; }
+  var check = BH_ACC_TYPES.map(function(t){
+    var m = apps.filter(function(a){ return a.label===t[0]; }), c = BH_ACC_KC[t[1]];
+    var body = m.length ? m.map(function(a){ var pst=a.ds<today; return '<div style="font-size:11.5px;'+(pst?'opacity:.7':'')+'"><b>'+fmt(a.ds)+'</b>'+(a.time?' · '+_bhEsc(a.time):'')+(a.room?' · 📍 '+_bhEsc(a.room):'')+(a.dup?' <span title="Slot doppelt vergeben" style="color:#C8102E">⚠</span>':'')+'</div><div style="font-size:10.5px;color:'+(pst?'#2E7D32':'#1E3F9C')+'">'+(pst?'✓ vergangen':a.ds===today?'● heute':'geplant')+'</div>'; }).join('') : '<div style="font-size:11px;color:#AAA;font-style:italic">kein Termin</div>';
+    return '<div style="flex:1;min-width:150px;background:'+(m.length?c[0]:'#F6F4FA')+';border:1px solid '+(m.length?c[1]:'#E5E0F0')+';border-radius:10px;padding:8px 11px"><div style="font-weight:700;font-size:12px;color:'+(m.length?c[2]:'#999')+'">'+t[2]+' '+t[0]+'</div>'+body+'</div>';
+  }).join('');
+  var rows = apps.map(function(a){ var c=BH_ACC_KC[a.kind]||BH_ACC_KC.t1, pst=a.ds<today;
+    return '<tr style="border-top:1px solid #EEE'+(pst?';opacity:.65':'')+'"><td style="padding:6px 8px;white-space:nowrap"><b>'+fmt(a.ds)+'</b></td><td style="padding:6px 8px;font-family:monospace">'+_bhEsc(a.time||'')+'</td><td style="padding:6px 8px"><span style="background:'+c[0]+';border:1px solid '+c[1]+';color:'+c[2]+';border-radius:5px;padding:1px 7px;font-size:11px;white-space:nowrap">'+_bhEsc(a.label)+'</span></td><td style="padding:6px 8px;color:#666">'+_bhEsc(a.room||'')+'</td><td style="padding:6px 8px;font-size:11.5px;color:#555">'+_bhEsc(a.note||'')+'</td><td style="padding:6px 8px;white-space:nowrap;font-size:11.5px">'+(a.dup?'<span style="color:#C8102E;font-weight:700">⚠ doppelt vergeben</span> ':'')+(pst?'<span style="color:#2E7D32">vergangen</span>':a.ds===today?'<b style="color:#E65100">heute</b>':'<span style="color:#1E3F9C">geplant</span>')+'</td></tr>'; }).join('');
+  var adm = window.isAdmin && window.isAdmin();
+  return '<div style="background:#F6F4FA;border-radius:16px;padding:20px;max-width:980px;width:100%">'
+    + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div style="width:46px;height:46px;border-radius:50%;background:#5E35B1;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">'+_bhEsc(p.pid||'—')+'</div>'
+    + '<div><div style="font-family:Syne,sans-serif;font-size:20px;font-weight:800">'+(p.aufpassen?'⚠️ ':'')+(p.pid?_bhEsc(p.pid):'<span style="color:#999;font-style:italic;font-weight:400">noch keine Studien-ID</span>')+' <span style="font-size:13px;color:#6b7a99;font-family:monospace;font-weight:400">'+_bhEsc(p.lnr||'')+'</span></div>'
+    + '<div style="font-size:12px;color:#888">Brain-Health-Proband'+(p.notiz?' · '+_bhEsc(p.notiz):'')+'</div></div>'
+    + '<div style="margin-left:auto;display:flex;gap:6px">'+(adm?'<button class="btn btn-sm" onclick="bhCloseAccount();openEditBHProband(\''+id+'\')">✎ Bearbeiten</button>':'')+'<button class="btn btn-sm" onclick="bhCloseAccount()">✕ Schließen</button></div></div>'
+    + (p.aufpassen?'<div style="background:#FFF8E1;border:1px solid #F1E3A6;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:12px">⚠️ Aufpassen: Proband ist markiert.</div>':'')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+kpi('TERMINE',apps.length)+kpi('VERGANGEN',past.length,'#2E7D32')+kpi('ANSTEHEND',upc.length,'#1E3F9C')+kpi('NÄCHSTER TERMIN',nxt?fmt(nxt.ds).replace(/^\w+, /,''):'–','#5E35B1',nxt?(nxt.label+(nxt.time?' · '+nxt.time:'')):'')+'</div>'
+    + '<div style="font-weight:700;margin-bottom:6px">🧪 Untersuchungen im Überblick</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+check+'</div>'
+    + '<div style="font-weight:700;margin-bottom:6px">📅 Alle Termine ('+apps.length+')</div>'
+    + '<div style="overflow-x:auto;background:#fff;border:1px solid #E5E0F0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;color:#999;font-size:11px;letter-spacing:1px"><th style="padding:8px">DATUM</th><th style="padding:8px">UHRZEIT</th><th style="padding:8px">TERMIN</th><th style="padding:8px">RAUM</th><th style="padding:8px">NOTIZ</th><th style="padding:8px">STATUS</th></tr>'+(rows||'<tr><td colspan="6" style="padding:18px;text-align:center;color:#AAA">Noch keine Termine gebucht.</td></tr>')+'</table></div></div>';
+}
+</script>
+
+<script>
+// ══ Probanden-Konto für Telomer · GLP-1 · AAAging (alle Untersuchungen je Proband) ══
+var ACC_DAYOFF = {Montag:0,Dienstag:1,Mittwoch:2,Donnerstag:3,Freitag:4};
+var ACC_KC = {t0:['#FFE4EC','#F1A9BF','#8C1D40'], t1:['#E0EBFF','#A7BFEC','#1E3F9C'], t2:['#F2E3F8','#D2A8E2','#5B167A'], t3:['#E3F5F1','#9FD3C7','#1B6B5A'], recall:['#FFF4D6','#EBCB7A','#7A5A00'], eeg:['#DDF0E2','#B9DCC2','#1F5A33'], mrt:['#FFEFD8','#FFC380','#A65300']};
+function _accDs(w, day){ var o = ACC_DAYOFF[day]; if(w===undefined||w===null||o===undefined||!window._wDay) return ''; try{ return window._localDate(window._wDay(w,o)); }catch(e){ return ''; } }
+function _accEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function _accSlotTime(list, slot){ var s=(list||[]).find(function(x){ return Number(x.slot)===Number(slot); }); return s ? (s.blutStart||'') : ''; }
+function _accTelGlpTime(termin, slot, custom){
+  if(custom) return custom;
+  var base = ['08:00','08:00','08:30','08:30'][Number(slot)-1] || ''; if(!base) return '';
+  if(termin==='T1') return base;
+  var p = base.split(':').map(Number), t = p[0]*60+p[1]-15; return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+// ── Datensammler ──
+function accDataTelGlp(kind,id){
+  var isTel = kind==='tel', TP = (isTel?window._TELP:window._GLPP)||{}, tp = TP[id]; if(!tp) return null;
+  var BK = (isTel?window._TEL_BOOKINGS:window._GLP_BOOKINGS)||{}, ER = (isTel?window._TEL_ERINNERUNGEN:window._GLP_ERINNERUNGEN)||{};
+  var events = [], T = {};
+  ['T0','T1','T2'].forEach(function(t){
+    var bk = Object.values(BK).find(function(b){ return b.probandId===id && b.termin===t; }), w, day, slot, cs=null;
+    if(bk){ w=bk.week; day=bk.day; slot=bk.slot; cs=bk.customStartTime||null; }
+    else { w = tp[t.toLowerCase()+'week']; day = tp[t.toLowerCase()+'day']; slot = tp[t.toLowerCase()+'slot']; }
+    var ds = _accDs(w,day); if(!ds) return;
+    var dup = bk ? Object.values(BK).filter(function(b){ return b.week===bk.week && b.day===bk.day && Number(b.slot)===Number(bk.slot); }).length>1 : false;
+    T[t] = ds;
+    events.push({ds:ds, time:_accTelGlpTime(t,slot,cs), label:t, kind:t.toLowerCase(), room:slot?('Slot '+slot):'', note:'', dup:dup});
+  });
+  // berechnete Zielwochen
+  var extra = '';
+  var fmtLong = function(d){ return d.toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}); };
+  var calc = [];
+  if(T.T0){ var t0 = new Date(T.T0+'T12:00:00'), dow=t0.getDay(), add = dow===0?1:(8-dow), ss = new Date(t0); ss.setDate(t0.getDate()+add);
+    calc.push(['Supplement-Start (Mo nach T0)', fmtLong(ss)]);
+    var tg = new Date(ss); tg.setDate(ss.getDate()+84); calc.push(['T1 Zielwoche (+12 Wochen)', 'KW '+window.kw(tg)+' / '+tg.getFullYear()]); }
+  if(T.T1){ var t1 = new Date(T.T1+'T12:00:00'); t1.setDate(t1.getDate()+84); calc.push(['T2 Zielwoche (12 Wo. nach T1)', 'KW '+window.kw(t1)+' / '+t1.getFullYear()]); }
+  var KL = {mail:'E-Mail', telefon:'Telefon'};
+  var erRows = [['T0','Erinnerung nach T0 → T1 buchen'],['T1','Erinnerung nach T1 → T2 buchen']].map(function(x){
+    var e = ER[id+'_'+x[0]] || (x[0]==='T0' ? ER[id] : null) || null, booked = x[0]==='T0' ? !!T.T1 : !!T.T2;
+    return '<tr style="border-top:1px solid #EEE"><td style="padding:6px 8px"><b>'+x[1]+'</b></td><td style="padding:6px 8px">'+(booked?'<span style="color:#2E7D32">✅ nächster Termin gebucht</span>':(e&&e.erledigt?'<span style="color:#2E7D32">✓ erledigt</span>':'<span style="color:#C8873A">offen</span>'))+'</td><td style="padding:6px 8px">'+_accEsc(e?(KL[e.kontakt]||e.kontakt||''):'')+'</td><td style="padding:6px 8px">'+_accEsc(e?e.kuerzel||'':'')+'</td><td style="padding:6px 8px;font-size:11.5px;color:#555">'+_accEsc(e?e.anmerkung||'':'')+'</td></tr>';
+  }).join('');
+  var drop = ER[id+'_DROPOUT'] && ER[id+'_DROPOUT'].dropout;
+  extra += '<div style="font-weight:700;margin:14px 0 6px">📞 Erinnerungen / Nachverfolgung'+(drop?' <span style="background:#FDEBEB;color:#C8102E;border-radius:99px;padding:1px 9px;font-size:11px">Dropout</span>':'')+'</div>'
+    + (calc.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+calc.map(function(c){ return '<div style="background:#fff;border:1px solid #E5E0F0;border-radius:10px;padding:7px 12px"><div style="font-size:10px;color:#999;letter-spacing:1px">'+c[0].toUpperCase()+'</div><div style="font-weight:700">'+c[1]+'</div></div>'; }).join('')+'</div>':'')
+    + '<div style="overflow-x:auto;background:#fff;border:1px solid #E5E0F0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;color:#999;font-size:11px;letter-spacing:1px"><th style="padding:8px">ERINNERUNG</th><th style="padding:8px">STATUS</th><th style="padding:8px">KONTAKT</th><th style="padding:8px">KÜRZEL</th><th style="padding:8px">ANMERKUNG</th></tr>'+erRows+'</table></div>';
+  return {kind:kind, color:isTel?'#4A2A1F':'#0F4A46', avatar:tp.tid||'—', title:tp.tid||'—', lnr:tp.lnr||'', sub:(isTel?'Telomer':'GLP-1')+'-Proband'+(tp.notiz?' · '+tp.notiz:''), aufpassen:!!tp.aufpassen, types:[['T0','t0','🩸'],['T1','t1','🩸'],['T2','t2','🩸']], events:events, extra:extra, editJs:(isTel?'openEditTelProband':'openEditGlpProband')+"('"+id+"')", isAdminEdit:true};
+}
+function accDataAaa(id){
+  var p = (window._P?window._P():{})[id]; if(!p) return null;
+  var T0=(window._T0&&window._T0())||[], T11=(window._T11&&window._T11())||[], T12=(window._T12&&window._T12())||[], T12K=(window._T12_KW27&&window._T12_KW27())||T12;
+  var map = {}, extraEv = [];
+  function put(label,kind,w,day,slot,pool,cs,room){ var ds=_accDs(w,day); if(!ds) return; map[label]={ds:ds,time:cs||_accSlotTime(pool,slot),label:label,kind:kind,room:room||(slot?('Slot '+slot):''),note:'',dup:false}; }
+  // Legacy-Felder
+  put('T0','t0',p.t0week,p.t0day,p.t0slot,T0);
+  put('T1.1','t1',p.t1week11||p.t1week,p.t1day11,p.t1slot11,T11);
+  put('T1.2','t1',p.t1week12||p.t1week,p.t1day12,p.t1slot12,T12);
+  put('T2.1','t2',p.t2week,p.t2day11,p.t2slot11,T11);
+  put('T2.2','t2',p.t2week,p.t2day12,p.t2slot12,T12);
+  put('T3.1','t3',p.t3week,p.t3day11,p.t3slot11,T11);
+  put('T3.2','t3',p.t3week,p.t3day12,p.t3slot12,T12);
+  // aktuelles Buchungssystem (t_bookings) überschreibt
+  Object.values(window._T_BOOKINGS||{}).forEach(function(bk){
+    if(bk.probandId!==id) return;
+    var first = bk.sub==='T1.1'||bk.sub==='V', lab = bk.termin==='T1' ? (first?'T1.1':'T1.2') : (bk.termin+(first?'.1':'.2'));
+    put(lab, bk.termin.toLowerCase(), bk.week, bk.day, bk.slot, first?T11:T12K, bk.customStartTime||'');
+    if(map[lab]){ var n = Object.values(window._T_BOOKINGS).filter(function(b){ return b.sub===bk.sub && b.week===bk.week && b.day===bk.day && Number(b.slot)===Number(bk.slot); }).length; if(n>1) map[lab].dup=true; if(bk.noBlood) map[lab].note='ohne Blutabnahme'; }
+  });
+  Object.values(window._KW27_BOOKINGS||{}).forEach(function(bk){
+    if(bk.probandId!==id) return; var ds=_accDs(bk.week,bk.day); if(!ds) return;
+    extraEv.push({ds:ds,time:_accSlotTime(bk.sub==='T1.1'||bk.sub==='V'?T11:T12K,bk.slot),label:'KW27 '+bk.sub,kind:'t1',room:bk.slot?('Slot '+bk.slot):'',note:'',dup:false});
+  });
+  Object.values(window._RECALLS||{}).forEach(function(r){
+    if(r.pid!==id||!r.date) return;
+    extraEv.push({ds:r.date,time:r.time||'',label:'Recall',kind:'recall',room:[r.room,r.mode==='phone'?'telefonisch':(r.mode?'vor Ort':'')].filter(Boolean).join(' · '),note:r.sachets?(r.sachets+' Sachets'):'',dup:false});
+  });
+  Object.values(window._EEG_BOOKINGS||{}).forEach(function(b){
+    if(b.probandId!==id) return; var ds=_accDs(b.week,b.day); if(!ds) return;
+    extraEv.push({ds:ds,time:'',label:'EEG '+(b.termin||''),kind:'eeg',room:b.slot?('Slot '+b.slot):'',note:b.note||'',dup:false});
+  });
+  Object.values(window._MRT_BOOKINGS||{}).forEach(function(b){
+    if(b.probandId!==id) return; var ds=_accDs(b.week,b.day); if(!ds) return;
+    extraEv.push({ds:ds,time:b.time||'',label:'MRT '+(b.termin||''),kind:'mrt',room:'',note:b.note||'',dup:false});
+  });
+  var events = Object.values(map).concat(extraEv), extra = '';
+  try{
+    if(typeof spAccData==='function' && typeof spGetProbands==='function' && spGetProbands().some(function(x){ return x.pid===p.pid; })){
+      var a = spAccData(p.pid);
+      if(a && a.sessions.length){
+        extra = '<div style="font-weight:700;margin:14px 0 6px">🏋️ Training (Studio)</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch">'
+          + [['TRAININGS ANWESEND',a.present+'/'+SP_TOTAL],['GEBUCHT',a.sessions.length],['GEFEHLT',a.absent],['ANSTEHEND',a.future]].map(function(c){ return '<div style="background:#fff;border:1px solid #E5E0F0;border-radius:10px;padding:7px 14px"><div style="font-size:10px;color:#999;letter-spacing:1px">'+c[0]+'</div><div style="font-size:18px;font-weight:700">'+c[1]+'</div></div>'; }).join('')
+          + '<button class="btn btn-sm" style="align-self:center" onclick="accClose();goTab(\'studio\');spGoAccount(\''+String(p.pid).replace(/\\/g,'\\\\').replace(/\'/g,"\\'")+'\')">🏋️ Trainings-Konto öffnen</button></div>';
+      }
+    }
+  }catch(e){}
+  return {kind:'aaa', color:'#003975', avatar:p.pid||'—', title:p.pid||'—', lnr:p.lnr||'', sub:'AAAging-Proband'+(p.notiz?' · '+p.notiz:''), aufpassen:!!p.aufpassen, flag:p.bloodIssue?'🩸❗ Blutabnahme beim letzten Mal problematisch':'', types:[['T0','t0','🩸'],['T1.1','t1','🩸'],['T1.2','t1','🧪'],['T2.1','t2','🩸'],['T2.2','t2','🧪'],['T3.1','t3','🩸'],['T3.2','t3','🧪'],['Recall','recall','📦'],['EEG','eeg','🧠'],['MRT','mrt','🧲']], events:events, extra:extra, editJs:"openEditProband('"+id+"')", isAdminEdit:true};
+}
+// ── Darstellung ──
+window.accOpen = function(kind,id){
+  if(!id) return;
+  var m = kind==='aaa' ? accDataAaa(id) : accDataTelGlp(kind,id); if(!m) return;
+  window._accCur = {kind:kind,id:id};
+  var ov = document.getElementById('acc-overlay');
+  if(!ov){ ov=document.createElement('div'); ov.id='acc-overlay'; ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:800;display:flex;align-items:flex-start;justify-content:center;backdrop-filter:blur(6px);padding:20px 12px;overflow:auto'; ov.onclick=function(e){ if(e.target===ov) accClose(); }; document.body.appendChild(ov); }
+  ov.style.display='flex'; ov.innerHTML = accHtml(m);
+};
+window.accClose = function(){ var ov=document.getElementById('acc-overlay'); if(ov) ov.style.display='none'; window._accCur=null; };
+function accHtml(m){
+  var today = window._localDate(new Date()), WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+  var evs = m.events.slice().sort(function(a,b){ return (a.ds+(a.time||'')).localeCompare(b.ds+(b.time||'')); });
+  var past = evs.filter(function(a){ return a.ds<today; }), upc = evs.filter(function(a){ return a.ds>=today; }), nxt = upc[0];
+  function fmt(ds){ var d=new Date(ds+'T12:00:00'), x=ds.split('-'); return WD[d.getDay()]+', '+x[2]+'.'+x[1]+'.'+x[0]; }
+  function kpi(l,v,c,sub){ return '<div style="flex:1;min-width:130px;background:#fff;border:1px solid #E5E0F0;border-radius:10px;padding:9px 13px"><div style="font-size:10px;color:#999;letter-spacing:1.5px">'+l+'</div><div style="font-size:19px;font-weight:700;color:'+(c||'#222')+'">'+v+'</div>'+(sub?'<div style="font-size:11px;color:#888">'+_accEsc(sub)+'</div>':'')+'</div>'; }
+  var check = m.types.map(function(t){
+    var mm = evs.filter(function(a){ return t[0]==='Recall'||t[0]==='EEG'||t[0]==='MRT' ? a.label.indexOf(t[0])===0 : a.label===t[0]; }), c = ACC_KC[t[1]]||ACC_KC.t1;
+    var body = mm.length ? mm.map(function(a){ var pst=a.ds<today; return '<div style="font-size:11.5px;'+(pst?'opacity:.7':'')+'"><b>'+fmt(a.ds)+'</b>'+(a.time?' · '+_accEsc(a.time):'')+(a.room?' · '+_accEsc(a.room):'')+(a.dup?' <span title="Slot doppelt vergeben" style="color:#C8102E">⚠</span>':'')+'</div><div style="font-size:10.5px;color:'+(pst?'#2E7D32':'#1E3F9C')+'">'+(pst?'✓ vergangen':a.ds===today?'● heute':'geplant')+'</div>'; }).join('') : '<div style="font-size:11px;color:#AAA;font-style:italic">kein Termin</div>';
+    return '<div style="flex:1;min-width:150px;background:'+(mm.length?c[0]:'#F6F4FA')+';border:1px solid '+(mm.length?c[1]:'#E5E0F0')+';border-radius:10px;padding:8px 11px"><div style="font-weight:700;font-size:12px;color:'+(mm.length?c[2]:'#999')+'">'+t[2]+' '+t[0]+'</div>'+body+'</div>';
+  }).join('');
+  var rows = evs.map(function(a){ var c=ACC_KC[a.kind]||ACC_KC.t1, pst=a.ds<today;
+    return '<tr style="border-top:1px solid #EEE'+(pst?';opacity:.65':'')+'"><td style="padding:6px 8px;white-space:nowrap"><b>'+fmt(a.ds)+'</b></td><td style="padding:6px 8px;font-family:monospace">'+_accEsc(a.time||'')+'</td><td style="padding:6px 8px"><span style="background:'+c[0]+';border:1px solid '+c[1]+';color:'+c[2]+';border-radius:5px;padding:1px 7px;font-size:11px;white-space:nowrap">'+_accEsc(a.label)+'</span></td><td style="padding:6px 8px;color:#666">'+_accEsc(a.room||'')+'</td><td style="padding:6px 8px;font-size:11.5px;color:#555">'+_accEsc(a.note||'')+'</td><td style="padding:6px 8px;white-space:nowrap;font-size:11.5px">'+(a.dup?'<span style="color:#C8102E;font-weight:700">⚠ doppelt vergeben</span> ':'')+(pst?'<span style="color:#2E7D32">vergangen</span>':a.ds===today?'<b style="color:#E65100">heute</b>':'<span style="color:#1E3F9C">geplant</span>')+'</td></tr>'; }).join('');
+  var adm = window.isAdmin && window.isAdmin();
+  return '<div style="background:#F6F4FA;border-radius:16px;padding:20px;max-width:980px;width:100%">'
+    + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div style="min-width:46px;height:46px;padding:0 6px;border-radius:50%;background:'+m.color+';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;box-sizing:border-box">'+_accEsc(m.avatar)+'</div>'
+    + '<div><div style="font-family:Syne,sans-serif;font-size:20px;font-weight:800">'+(m.aufpassen?'⚠️ ':'')+_accEsc(m.title)+' <span style="font-size:13px;color:#6b7a99;font-family:monospace;font-weight:400">'+_accEsc(m.lnr)+'</span></div><div style="font-size:12px;color:#888">'+_accEsc(m.sub)+'</div></div>'
+    + '<div style="margin-left:auto;display:flex;gap:6px">'+(adm&&m.editJs?'<button class="btn btn-sm" onclick="accClose();'+m.editJs+'">✎ Bearbeiten</button>':'')+'<button class="btn btn-sm" onclick="accClose()">✕ Schließen</button></div></div>'
+    + (m.aufpassen?'<div style="background:#FFF8E1;border:1px solid #F1E3A6;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:12px">⚠️ Aufpassen: Proband ist markiert.</div>':'')
+    + (m.flag?'<div style="background:#FFF1E6;border:1px solid #F2C9A4;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:12px">'+_accEsc(m.flag)+'</div>':'')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+kpi('TERMINE',evs.length)+kpi('VERGANGEN',past.length,'#2E7D32')+kpi('ANSTEHEND',upc.length,'#1E3F9C')+kpi('NÄCHSTER TERMIN',nxt?fmt(nxt.ds).replace(/^\w+, /,''):'–',m.color,nxt?(nxt.label+(nxt.time?' · '+nxt.time:'')):'')+'</div>'
+    + '<div style="font-weight:700;margin-bottom:6px">🧪 Untersuchungen im Überblick</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+check+'</div>'
+    + '<div style="font-weight:700;margin-bottom:6px">📅 Alle Termine ('+evs.length+')</div>'
+    + '<div style="overflow-x:auto;background:#fff;border:1px solid #E5E0F0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;color:#999;font-size:11px;letter-spacing:1px"><th style="padding:8px">DATUM</th><th style="padding:8px">UHRZEIT</th><th style="padding:8px">TERMIN</th><th style="padding:8px">RAUM / SLOT</th><th style="padding:8px">NOTIZ</th><th style="padding:8px">STATUS</th></tr>'+(rows||'<tr><td colspan="6" style="padding:18px;text-align:center;color:#AAA">Noch keine Termine gebucht.</td></tr>')+'</table></div>'
+    + (m.extra||'') + '</div>';
+}
 </script>
 
 <!-- ═══════════════════════════════════════════
@@ -11624,6 +11800,7 @@ window.renderTelKalender = function() {
               : '';
             html += '<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;flex-wrap:wrap">'
               + '<span style="background:#EAD4CB;color:#4A2A1F;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;border:1px solid #C9A999;cursor:pointer" title="Zur Erinnerung dieser Person" onclick="telGoToErinnerung(\'' + telP.tid + '\')">' + telP.tid + (telP.aufpassen?' ⚠️':'') + '</span>'
+              + '<span onclick="accOpen(\'tel\',\'' + telP._id + '\')" title="Probanden-Konto öffnen" style="cursor:pointer;margin-left:3px">📂</span>'
               + (telP.lnr ? '<span style="background:var(--ubl);color:var(--ub);padding:1px 6px;border-radius:99px;font-size:10px">' + telP.lnr + '</span>' : '')
               + _termBadge
               + _telClockBtn
@@ -11940,14 +12117,14 @@ window.renderTelProbanden = function() {
     var t2info = getTermin('T2');
 
     html += '<tr style="border-bottom:1px solid var(--g2);background:' + (i%2?'var(--g1)':'#fff') + '">'
-      + '<td style="padding:8px;font-weight:700;color:#5E35B1">' + (tp.tid||'—') + (tp.aufpassen?' <span style="color:#E65100">⚠️</span>':'') + '</td>'
+      + '<td style="padding:8px;font-weight:700;color:#5E35B1;cursor:pointer" onclick="accOpen(\'tel\',\'' + tp._id + '\')" title="Probanden-Konto öffnen"><span style="text-decoration:underline dotted;text-underline-offset:3px">' + (tp.tid||'—') + (tp.aufpassen?' <span style="color:#E65100">⚠️</span>':'') + '</span></td>'
       + '<td style="padding:8px;font-size:12px">' + (tp.lnr||'—') + '</td>'
       + '<td style="padding:8px;font-size:11px">' + (t0info?t0info.day.slice(0,2)+' '+fmtD(t0info.week,t0info.day):'—') + '</td>'
       + '<td style="padding:8px;font-size:11px">' + (t1info?t1info.day.slice(0,2)+' '+fmtD(t1info.week,t1info.day):'—') + '</td>'
       + '<td style="padding:8px;font-size:11px">' + (t2info?t2info.day.slice(0,2)+' '+fmtD(t2info.week,t2info.day):'—') + '</td>'
       + '<td style="padding:8px;font-size:11px;color:#666">' + (tp.notiz||'') + '</td>'
       + '<td style="padding:8px">'
-      + (window.isAdmin && window.isAdmin() ? '<button class="btn btn-xs" onclick="openEditTelProband(\'' + tp._id + '\')">Bearbeiten</button> <button class="btn btn-xs btn-d" onclick="delTelProband(\'' + tp._id + '\')">Löschen</button>' : '')
+      + '<button class="btn btn-xs" onclick="accOpen(\'tel\',\'' + tp._id + '\')">📂 Konto</button> ' + (window.isAdmin && window.isAdmin() ? '<button class="btn btn-xs" onclick="openEditTelProband(\'' + tp._id + '\')">Bearbeiten</button> <button class="btn btn-xs btn-d" onclick="delTelProband(\'' + tp._id + '\')">Löschen</button>' : '')
       + '</td></tr>';
   });
   html += '</tbody></table>';
@@ -13103,6 +13280,7 @@ window.renderGlpKalender = function() {
               : '';
             html += '<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;flex-wrap:wrap">'
               + '<span style="background:#CDEBE8;color:#0F4A46;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;border:1px solid #7FC4BE;cursor:pointer" title="Zur Erinnerung dieser Person" onclick="glpGoToErinnerung(\'' + glpP.tid + '\')">' + glpP.tid + (glpP.aufpassen?' ⚠️':'') + '</span>'
+              + '<span onclick="accOpen(\'glp\',\'' + glpP._id + '\')" title="Probanden-Konto öffnen" style="cursor:pointer;margin-left:3px">📂</span>'
               + (glpP.lnr ? '<span style="background:var(--ubl);color:var(--ub);padding:1px 6px;border-radius:99px;font-size:10px">' + glpP.lnr + '</span>' : '')
               + _termBadge
               + _glpClockBtn
@@ -13419,14 +13597,14 @@ window.renderGlpProbanden = function() {
     var t2info = getTermin('T2');
 
     html += '<tr style="border-bottom:1px solid var(--g2);background:' + (i%2?'var(--g1)':'#fff') + '">'
-      + '<td style="padding:8px;font-weight:700;color:#5E35B1">' + (tp.tid||'—') + (tp.aufpassen?' <span style="color:#E65100">⚠️</span>':'') + '</td>'
+      + '<td style="padding:8px;font-weight:700;color:#5E35B1;cursor:pointer" onclick="accOpen(\'glp\',\'' + tp._id + '\')" title="Probanden-Konto öffnen"><span style="text-decoration:underline dotted;text-underline-offset:3px">' + (tp.tid||'—') + (tp.aufpassen?' <span style="color:#E65100">⚠️</span>':'') + '</span></td>'
       + '<td style="padding:8px;font-size:12px">' + (tp.lnr||'—') + '</td>'
       + '<td style="padding:8px;font-size:11px">' + (t0info?t0info.day.slice(0,2)+' '+fmtD(t0info.week,t0info.day):'—') + '</td>'
       + '<td style="padding:8px;font-size:11px">' + (t1info?t1info.day.slice(0,2)+' '+fmtD(t1info.week,t1info.day):'—') + '</td>'
       + '<td style="padding:8px;font-size:11px">' + (t2info?t2info.day.slice(0,2)+' '+fmtD(t2info.week,t2info.day):'—') + '</td>'
       + '<td style="padding:8px;font-size:11px;color:#666">' + (tp.notiz||'') + '</td>'
       + '<td style="padding:8px">'
-      + (window.isAdmin && window.isAdmin() ? '<button class="btn btn-xs" onclick="openEditGlpProband(\'' + tp._id + '\')">Bearbeiten</button> <button class="btn btn-xs btn-d" onclick="delGlpProband(\'' + tp._id + '\')">Löschen</button>' : '')
+      + '<button class="btn btn-xs" onclick="accOpen(\'glp\',\'' + tp._id + '\')">📂 Konto</button> ' + (window.isAdmin && window.isAdmin() ? '<button class="btn btn-xs" onclick="openEditGlpProband(\'' + tp._id + '\')">Bearbeiten</button> <button class="btn btn-xs btn-d" onclick="delGlpProband(\'' + tp._id + '\')">Löschen</button>' : '')
       + '</td></tr>';
   });
   html += '</tbody></table>';
