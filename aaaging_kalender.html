@@ -8260,18 +8260,28 @@ window._bhProbVisible = function(){ var e=document.getElementById('bh-proband-li
 // Alle Termine je Proband (aus allen BH-Buchungssammlungen) → {pid: [{ds,time,label,kind}]}
 function bhAppointmentsByProband(){
   var out = {}, cnt = {};
-  function add(pid, ds, time, label, kind, room, note){ if(!pid) return; var k=label+'|'+ds+'|'+(time||'')+'|'+(room||''); cnt[k]=(cnt[k]||0)+1; (out[pid] = out[pid] || []).push({ds:ds, time:time||'', label:label, kind:kind, room:room||'', note:note||'', k:k}); }
+  function add(pid, ds, time, label, kind, room, note, x){ if(!pid) return; var k=label+'|'+ds+'|'+(time||'')+'|'+(room||''); cnt[k]=(cnt[k]||0)+1; (out[pid] = out[pid] || []).push({ds:ds, time:time||'', label:label, kind:kind, room:room||'', note:note||'', k:k, x:x||null}); }
   var t0 = window._BH_T0_BOOKINGS||{}, ib = window._BH_INTRO_BOOKINGS||{}, t1 = window._BH_T1_BOOKINGS||{}, t12 = window._BH_T12_BOOKINGS||{}, fam = window._BH_FAM_BOOKINGS||{};
-  Object.keys(t0).forEach(function(k){ var b=t0[k]; add(b.pid, b.date, b.time, b.kind==='einschluss'?'Einführung':'T0 Blut', b.kind==='einschluss'?'intro':'t0', b.kind==='einschluss'?'':bhGetT0Room(b.date), b.note); });
-  Object.keys(ib).forEach(function(k){ var b=ib[k]; add(b.pid, b.date, b.time, 'Einführung', 'intro', '', b.note); });
-  Object.keys(t1).forEach(function(k){ var b=t1[k], w=_bhNormWeek(b); add(b.pid, _bhWeekDs(w,0), b.time, bhTerminOfWeek(w)+' Blut', bhTerminOfWeek(w)==='T2'?'t2':'t1', b.room, b.note); });
+  function viewOf(w){ return bhTerminOfWeek(w)==='T2' ? 'T2' : 'T1'; }
+  Object.keys(t0).forEach(function(k){ var b=t0[k], ein = b.kind==='einschluss';
+    add(b.pid, b.date, b.time, ein?'Einführung':'T0 Blut', ein?'intro':'t0', ein?'':bhGetT0Room(b.date), b.note,
+      {bid:k, ck:ein?'t0einschluss':'t0blut', type:ein?'intro':'t0blut', delKind:'t0', edit:true, del:true, time:b.time, note:b.note||'', jump:{view:ein?'intro':'t0', week:_bhWeekOfDate(b.date)}}); });
+  Object.keys(ib).forEach(function(k){ var b=ib[k];
+    add(b.pid, b.date, b.time, 'Einführung', 'intro', '', b.note,
+      {bid:k, ck:'intro', type:'intro', delKind:'intro', edit:true, del:true, time:b.time, note:b.note||'', jump:{view:'intro', week:_bhWeekOfDate(b.date)}}); });
+  Object.keys(t1).forEach(function(k){ var b=t1[k], w=_bhNormWeek(b);
+    add(b.pid, _bhWeekDs(w,0), b.time, bhTerminOfWeek(w)+' Blut', bhTerminOfWeek(w)==='T2'?'t2':'t1', b.room, b.note,
+      {bid:k, ck:'t1blut', type:'t1blut', delKind:'t1blut', edit:true, del:true, time:b.time, room:b.room, note:b.note||'', jump:{view:viewOf(w), week:w}}); });
   Object.keys(t12).forEach(function(k){
     var b=t12[k], w=_bhNormWeek(b), tm = '';
     BH_T12_TEMPLATE.forEach(function(x){ if(Number(x.slot)===Number(b.slot)) tm = x.blutStart; });
     var tt = bhTerminOfWeek(w);
-    add(b.pid, _bhWeekDs(w, BH_DAYOFF[b.day]||0), tm, tt+'.2', tt==='T2'?'t2':'t1', '', b.note);
+    add(b.pid, _bhWeekDs(w, BH_DAYOFF[b.day]||0), tm, tt+'.2', tt==='T2'?'t2':'t1', '', b.note,
+      {bid:k, ck:'t12', type:'t12', delKind:'t12', edit:true, del:true, slot:b.slot, note:b.note||'', jump:{view:viewOf(w), week:w}});
   });
-  Object.keys(fam).forEach(function(k){ var b=fam[k], w=_bhNormWeek(b); add(b.pid, _bhWeekDs(w, BH_DAYOFF[b.day]||0), b.time, 'Familiarisierung', 'fam', '', b.note); });
+  Object.keys(fam).forEach(function(k){ var b=fam[k], w=_bhNormWeek(b);
+    add(b.pid, _bhWeekDs(w, BH_DAYOFF[b.day]||0), b.time, 'Familiarisierung', 'fam', '', b.note,
+      {bid:k, ck:'fam', type:'fam', delKind:'fam', edit:true, del:true, time:b.time, note:b.note||'', jump:{view:'fam', week:w}}); });
   Object.keys(out).forEach(function(pid){ out[pid].forEach(function(a){ a.dup = cnt[a.k]>1; }); out[pid].sort(function(a,b){ return (a.ds+(a.time||'')).localeCompare(b.ds+(b.time||'')); }); });
   return out;
 }
@@ -8346,6 +8356,7 @@ window.bhCloseAccount = function(){ var ov=document.getElementById('bh-acc-overl
 window.bhRefreshAccount = function(){ var ov=document.getElementById('bh-acc-overlay'); if(ov && ov.style.display!=='none' && window._bhAccId) ov.innerHTML = bhAccountHtml(window._bhAccId); };
 function bhAccountHtml(id){
   var p = (window._BH_PROBANDEN||{})[id]; if(!p) return '';
+  ACCX.reset();
   var apps = (bhAppointmentsByProband()[id]||[]).slice(), today = _localDate(new Date()), WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
   var past = apps.filter(function(a){ return a.ds<today; }), upc = apps.filter(function(a){ return a.ds>=today; });
   var nxt = upc[0];
@@ -8357,7 +8368,7 @@ function bhAccountHtml(id){
     return '<div style="flex:1;min-width:150px;background:'+(m.length?c[0]:'#F6F4FA')+';border:1px solid '+(m.length?c[1]:'#E5E0F0')+';border-radius:10px;padding:8px 11px"><div style="font-weight:700;font-size:12px;color:'+(m.length?c[2]:'#999')+'">'+t[2]+' '+t[0]+'</div>'+body+'</div>';
   }).join('');
   var rows = apps.map(function(a){ var c=BH_ACC_KC[a.kind]||BH_ACC_KC.t1, pst=a.ds<today;
-    return '<tr style="border-top:1px solid #EEE'+(pst?';opacity:.65':'')+'"><td style="padding:6px 8px;white-space:nowrap"><b>'+fmt(a.ds)+'</b></td><td style="padding:6px 8px;font-family:monospace">'+_bhEsc(a.time||'')+'</td><td style="padding:6px 8px"><span style="background:'+c[0]+';border:1px solid '+c[1]+';color:'+c[2]+';border-radius:5px;padding:1px 7px;font-size:11px;white-space:nowrap">'+_bhEsc(a.label)+'</span></td><td style="padding:6px 8px;color:#666">'+_bhEsc(a.room||'')+'</td><td style="padding:6px 8px;font-size:11.5px;color:#555">'+_bhEsc(a.note||'')+'</td><td style="padding:6px 8px;white-space:nowrap;font-size:11.5px">'+(a.dup?'<span style="color:#C8102E;font-weight:700">⚠ doppelt vergeben</span> ':'')+(pst?'<span style="color:#2E7D32">vergangen</span>':a.ds===today?'<b style="color:#E65100">heute</b>':'<span style="color:#1E3F9C">geplant</span>')+'</td></tr>'; }).join('');
+    return '<tr style="border-top:1px solid #EEE'+(pst?';opacity:.65':'')+'"><td style="padding:6px 8px;white-space:nowrap"><b>'+fmt(a.ds)+'</b></td><td style="padding:6px 8px;font-family:monospace">'+_bhEsc(a.time||'')+'</td><td style="padding:6px 8px"><span style="background:'+c[0]+';border:1px solid '+c[1]+';color:'+c[2]+';border-radius:5px;padding:1px 7px;font-size:11px;white-space:nowrap">'+_bhEsc(a.label)+'</span></td><td style="padding:6px 8px;color:#666">'+_bhEsc(a.room||'')+'</td><td style="padding:6px 8px;font-size:11.5px;color:#555">'+_bhEsc(a.note||'')+'</td><td style="padding:6px 8px;white-space:nowrap;font-size:11.5px">'+(a.dup?'<span style="color:#C8102E;font-weight:700">⚠ doppelt vergeben</span> ':'')+(pst?'<span style="color:#2E7D32">vergangen</span>':a.ds===today?'<b style="color:#E65100">heute</b>':'<span style="color:#1E3F9C">geplant</span>')+'</td><td style="padding:6px 8px;white-space:nowrap;text-align:right">'+ACCX.btns('bh',id,a)+'</td></tr>'; }).join('');
   var adm = window.isAdmin && window.isAdmin();
   return '<div style="background:#F6F4FA;border-radius:16px;padding:20px;max-width:980px;width:100%">'
     + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div style="width:46px;height:46px;border-radius:50%;background:#5E35B1;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">'+_bhEsc(p.pid||'—')+'</div>'
@@ -8365,10 +8376,11 @@ function bhAccountHtml(id){
     + '<div style="font-size:12px;color:#888">Brain-Health-Proband'+(p.notiz?' · '+_bhEsc(p.notiz):'')+'</div></div>'
     + '<div style="margin-left:auto;display:flex;gap:6px">'+(adm?'<button class="btn btn-sm" onclick="bhCloseAccount();openEditBHProband(\''+id+'\')">✎ Bearbeiten</button>':'')+'<button class="btn btn-sm" onclick="bhCloseAccount()">✕ Schließen</button></div></div>'
     + (p.aufpassen?'<div style="background:#FFF8E1;border:1px solid #F1E3A6;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:12px">⚠️ Aufpassen: Proband ist markiert.</div>':'')
+    + ACCX.commentHtml('bh',id)
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+kpi('TERMINE',apps.length)+kpi('VERGANGEN',past.length,'#2E7D32')+kpi('ANSTEHEND',upc.length,'#1E3F9C')+kpi('NÄCHSTER TERMIN',nxt?fmt(nxt.ds).replace(/^\w+, /,''):'–','#5E35B1',nxt?(nxt.label+(nxt.time?' · '+nxt.time:'')):'')+'</div>'
     + '<div style="font-weight:700;margin-bottom:6px">🧪 Untersuchungen im Überblick</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+check+'</div>'
-    + '<div style="font-weight:700;margin-bottom:6px">📅 Alle Termine ('+apps.length+')</div>'
-    + '<div style="overflow-x:auto;background:#fff;border:1px solid #E5E0F0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;color:#999;font-size:11px;letter-spacing:1px"><th style="padding:8px">DATUM</th><th style="padding:8px">UHRZEIT</th><th style="padding:8px">TERMIN</th><th style="padding:8px">RAUM</th><th style="padding:8px">NOTIZ</th><th style="padding:8px">STATUS</th></tr>'+(rows||'<tr><td colspan="6" style="padding:18px;text-align:center;color:#AAA">Noch keine Termine gebucht.</td></tr>')+'</table></div></div>';
+    + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><div style="font-weight:700">📅 Alle Termine ('+apps.length+')</div><div style="margin-left:auto">'+ACCX.addBtn('bh',id)+'</div></div>'
+    + '<div style="overflow-x:auto;background:#fff;border:1px solid #E5E0F0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;color:#999;font-size:11px;letter-spacing:1px"><th style="padding:8px">DATUM</th><th style="padding:8px">UHRZEIT</th><th style="padding:8px">TERMIN</th><th style="padding:8px">RAUM</th><th style="padding:8px">NOTIZ</th><th style="padding:8px">STATUS</th><th style="padding:8px"></th></tr>'+(rows||'<tr><td colspan="7" style="padding:18px;text-align:center;color:#AAA">Noch keine Termine gebucht.</td></tr>')+'</table></div></div>';
 }
 </script>
 
@@ -8397,7 +8409,8 @@ function accDataTelGlp(kind,id){
     var ds = _accDs(w,day); if(!ds) return;
     var dup = bk ? Object.values(BK).filter(function(b){ return b.week===bk.week && b.day===bk.day && Number(b.slot)===Number(bk.slot); }).length>1 : false;
     T[t] = ds;
-    events.push({ds:ds, time:_accTelGlpTime(t,slot,cs), label:t, kind:t.toLowerCase(), room:slot?('Slot '+slot):'', note:'', dup:dup});
+    events.push({ds:ds, time:_accTelGlpTime(t,slot,cs), label:t, kind:t.toLowerCase(), room:slot?('Slot '+slot):'', note:(bk&&bk.note)||'', dup:dup,
+      x:{type:t, termin:t, bid:bk?bk._id:null, legacy:!bk, slot:slot, note:(bk&&bk.note)||'', edit:true, del:true, jump:{termin:t, week:w}}});
   });
   // berechnete Zielwochen
   var extra = '';
@@ -8422,7 +8435,8 @@ function accDataAaa(id){
   var p = (window._P?window._P():{})[id]; if(!p) return null;
   var T0=(window._T0&&window._T0())||[], T11=(window._T11&&window._T11())||[], T12=(window._T12&&window._T12())||[], T12K=(window._T12_KW27&&window._T12_KW27())||T12;
   var map = {}, extraEv = [];
-  function put(label,kind,w,day,slot,pool,cs,room){ var ds=_accDs(w,day); if(!ds) return; map[label]={ds:ds,time:cs||_accSlotTime(pool,slot),label:label,kind:kind,room:room||(slot?('Slot '+slot):''),note:'',dup:false}; }
+  function put(label,kind,w,day,slot,pool,cs,room,bk){ var ds=_accDs(w,day); if(!ds) return; map[label]={ds:ds,time:cs||_accSlotTime(pool,slot),label:label,kind:kind,room:room||(slot?('Slot '+slot):''),note:'',dup:false,
+    x:{type:label, legacy:!bk, coll:bk?'t_bookings':'', bid:bk?bk._id:null, slot:slot, note:(bk&&bk.note)||'', edit:true, del:true, jump:{tab:(label==='T0'?'T0':'T1'), week:w}}}; }
   // Legacy-Felder
   put('T0','t0',p.t0week,p.t0day,p.t0slot,T0);
   put('T1.1','t1',p.t1week11||p.t1week,p.t1day11,p.t1slot11,T11);
@@ -8435,24 +8449,24 @@ function accDataAaa(id){
   Object.values(window._T_BOOKINGS||{}).forEach(function(bk){
     if(bk.probandId!==id) return;
     var first = bk.sub==='T1.1'||bk.sub==='V', lab = bk.termin==='T1' ? (first?'T1.1':'T1.2') : (bk.termin+(first?'.1':'.2'));
-    put(lab, bk.termin.toLowerCase(), bk.week, bk.day, bk.slot, first?T11:T12K, bk.customStartTime||'');
-    if(map[lab]){ var n = Object.values(window._T_BOOKINGS).filter(function(b){ return b.sub===bk.sub && b.week===bk.week && b.day===bk.day && Number(b.slot)===Number(bk.slot); }).length; if(n>1) map[lab].dup=true; if(bk.noBlood) map[lab].note='ohne Blutabnahme'; }
+    put(lab, bk.termin.toLowerCase(), bk.week, bk.day, bk.slot, first?T11:T12K, bk.customStartTime||'', '', bk);
+    if(map[lab]){ if(bk.note) map[lab].note = bk.note; var n = Object.values(window._T_BOOKINGS).filter(function(b){ return b.sub===bk.sub && b.week===bk.week && b.day===bk.day && Number(b.slot)===Number(bk.slot); }).length; if(n>1) map[lab].dup=true; if(bk.noBlood) map[lab].note='ohne Blutabnahme'; }
   });
   Object.values(window._KW27_BOOKINGS||{}).forEach(function(bk){
     if(bk.probandId!==id) return; var ds=_accDs(bk.week,bk.day); if(!ds) return;
-    extraEv.push({ds:ds,time:_accSlotTime(bk.sub==='T1.1'||bk.sub==='V'?T11:T12K,bk.slot),label:'KW27 '+bk.sub,kind:'t1',room:bk.slot?('Slot '+bk.slot):'',note:'',dup:false});
+    extraEv.push({ds:ds,time:_accSlotTime(bk.sub==='T1.1'||bk.sub==='V'?T11:T12K,bk.slot),label:'KW27 '+bk.sub,kind:'t1',room:bk.slot?('Slot '+bk.slot):'',note:'',dup:false,x:{coll:'kw27_bookings',bid:bk._id,del:true,jump:{tab:'T1',week:bk.week}}});
   });
   Object.values(window._RECALLS||{}).forEach(function(r){
     if(r.pid!==id||!r.date) return;
-    extraEv.push({ds:r.date,time:r.time||'',label:'Recall',kind:'recall',room:[r.room,r.mode==='phone'?'telefonisch':(r.mode?'vor Ort':'')].filter(Boolean).join(' · '),note:r.sachets?(r.sachets+' Sachets'):'',dup:false});
+    extraEv.push({ds:r.date,time:r.time||'',label:'Recall',kind:'recall',room:[r.room,r.mode==='phone'?'telefonisch':(r.mode?'vor Ort':'')].filter(Boolean).join(' · '),note:r.sachets?(r.sachets+' Sachets'):'',dup:false,x:{jump:{tab:'recalls',week:0}}});
   });
   Object.values(window._EEG_BOOKINGS||{}).forEach(function(b){
     if(b.probandId!==id) return; var ds=_accDs(b.week,b.day); if(!ds) return;
-    extraEv.push({ds:ds,time:'',label:'EEG '+(b.termin||''),kind:'eeg',room:b.slot?('Slot '+b.slot):'',note:b.note||'',dup:false});
+    extraEv.push({ds:ds,time:'',label:'EEG '+(b.termin||''),kind:'eeg',room:b.slot?('Slot '+b.slot):'',note:b.note||'',dup:false,x:{coll:'eeg_bookings',bid:b._id,del:true,jump:{tab:'EEG',week:b.week}}});
   });
   Object.values(window._MRT_BOOKINGS||{}).forEach(function(b){
     if(b.probandId!==id) return; var ds=_accDs(b.week,b.day); if(!ds) return;
-    extraEv.push({ds:ds,time:b.time||'',label:'MRT '+(b.termin||''),kind:'mrt',room:'',note:b.note||'',dup:false});
+    extraEv.push({ds:ds,time:b.time||'',label:'MRT '+(b.termin||''),kind:'mrt',room:'',note:b.note||'',dup:false,x:{coll:'mrt_bookings',bid:b._id,del:true,jump:{tab:'MRT',week:b.week}}});
   });
   var events = Object.values(map).concat(extraEv), extra = '';
   try{
@@ -8478,6 +8492,7 @@ window.accOpen = function(kind,id){
 };
 window.accClose = function(){ var ov=document.getElementById('acc-overlay'); if(ov) ov.style.display='none'; window._accCur=null; };
 function accHtml(m){
+  ACCX.reset(); var _aid = window._accCur ? window._accCur.id : '';
   var today = window._localDate(new Date()), WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
   var evs = m.events.slice().sort(function(a,b){ return (a.ds+(a.time||'')).localeCompare(b.ds+(b.time||'')); });
   var past = evs.filter(function(a){ return a.ds<today; }), upc = evs.filter(function(a){ return a.ds>=today; }), nxt = upc[0];
@@ -8489,7 +8504,7 @@ function accHtml(m){
     return '<div style="flex:1;min-width:150px;background:'+(mm.length?c[0]:'#F6F4FA')+';border:1px solid '+(mm.length?c[1]:'#E5E0F0')+';border-radius:10px;padding:8px 11px"><div style="font-weight:700;font-size:12px;color:'+(mm.length?c[2]:'#999')+'">'+t[2]+' '+t[0]+'</div>'+body+'</div>';
   }).join('');
   var rows = evs.map(function(a){ var c=ACC_KC[a.kind]||ACC_KC.t1, pst=a.ds<today;
-    return '<tr style="border-top:1px solid #EEE'+(pst?';opacity:.65':'')+'"><td style="padding:6px 8px;white-space:nowrap"><b>'+fmt(a.ds)+'</b></td><td style="padding:6px 8px;font-family:monospace">'+_accEsc(a.time||'')+'</td><td style="padding:6px 8px"><span style="background:'+c[0]+';border:1px solid '+c[1]+';color:'+c[2]+';border-radius:5px;padding:1px 7px;font-size:11px;white-space:nowrap">'+_accEsc(a.label)+'</span></td><td style="padding:6px 8px;color:#666">'+_accEsc(a.room||'')+'</td><td style="padding:6px 8px;font-size:11.5px;color:#555">'+_accEsc(a.note||'')+'</td><td style="padding:6px 8px;white-space:nowrap;font-size:11.5px">'+(a.dup?'<span style="color:#C8102E;font-weight:700">⚠ doppelt vergeben</span> ':'')+(pst?'<span style="color:#2E7D32">vergangen</span>':a.ds===today?'<b style="color:#E65100">heute</b>':'<span style="color:#1E3F9C">geplant</span>')+'</td></tr>'; }).join('');
+    return '<tr style="border-top:1px solid #EEE'+(pst?';opacity:.65':'')+'"><td style="padding:6px 8px;white-space:nowrap"><b>'+fmt(a.ds)+'</b></td><td style="padding:6px 8px;font-family:monospace">'+_accEsc(a.time||'')+'</td><td style="padding:6px 8px"><span style="background:'+c[0]+';border:1px solid '+c[1]+';color:'+c[2]+';border-radius:5px;padding:1px 7px;font-size:11px;white-space:nowrap">'+_accEsc(a.label)+'</span></td><td style="padding:6px 8px;color:#666">'+_accEsc(a.room||'')+'</td><td style="padding:6px 8px;font-size:11.5px;color:#555">'+_accEsc(a.note||'')+'</td><td style="padding:6px 8px;white-space:nowrap;font-size:11.5px">'+(a.dup?'<span style="color:#C8102E;font-weight:700">⚠ doppelt vergeben</span> ':'')+(pst?'<span style="color:#2E7D32">vergangen</span>':a.ds===today?'<b style="color:#E65100">heute</b>':'<span style="color:#1E3F9C">geplant</span>')+'</td><td style="padding:6px 8px;white-space:nowrap;text-align:right">'+ACCX.btns(m.kind,_aid,a)+'</td></tr>'; }).join('');
   var adm = window.isAdmin && window.isAdmin();
   return '<div style="background:#F6F4FA;border-radius:16px;padding:20px;max-width:980px;width:100%">'
     + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div style="min-width:46px;height:46px;padding:0 6px;border-radius:50%;background:'+m.color+';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;box-sizing:border-box">'+_accEsc(m.avatar)+'</div>'
@@ -8497,10 +8512,11 @@ function accHtml(m){
     + '<div style="margin-left:auto;display:flex;gap:6px">'+(adm&&m.editJs?'<button class="btn btn-sm" onclick="accClose();'+m.editJs+'">✎ Bearbeiten</button>':'')+'<button class="btn btn-sm" onclick="accClose()">✕ Schließen</button></div></div>'
     + (m.aufpassen?'<div style="background:#FFF8E1;border:1px solid #F1E3A6;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:12px">⚠️ Aufpassen: Proband ist markiert.</div>':'')
     + (m.flag?'<div style="background:#FFF1E6;border:1px solid #F2C9A4;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:12px">'+_accEsc(m.flag)+'</div>':'')
+    + ACCX.commentHtml(m.kind,_aid)
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+kpi('TERMINE',evs.length)+kpi('VERGANGEN',past.length,'#2E7D32')+kpi('ANSTEHEND',upc.length,'#1E3F9C')+kpi('NÄCHSTER TERMIN',nxt?fmt(nxt.ds).replace(/^\w+, /,''):'–',m.color,nxt?(nxt.label+(nxt.time?' · '+nxt.time:'')):'')+'</div>'
     + '<div style="font-weight:700;margin-bottom:6px">🧪 Untersuchungen im Überblick</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+check+'</div>'
-    + '<div style="font-weight:700;margin-bottom:6px">📅 Alle Termine ('+evs.length+')</div>'
-    + '<div style="overflow-x:auto;background:#fff;border:1px solid #E5E0F0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;color:#999;font-size:11px;letter-spacing:1px"><th style="padding:8px">DATUM</th><th style="padding:8px">UHRZEIT</th><th style="padding:8px">TERMIN</th><th style="padding:8px">RAUM / SLOT</th><th style="padding:8px">NOTIZ</th><th style="padding:8px">STATUS</th></tr>'+(rows||'<tr><td colspan="6" style="padding:18px;text-align:center;color:#AAA">Noch keine Termine gebucht.</td></tr>')+'</table></div>'
+    + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><div style="font-weight:700">📅 Alle Termine ('+evs.length+')</div><div style="margin-left:auto">'+ACCX.addBtn(m.kind,_aid)+'</div></div>'
+    + '<div style="overflow-x:auto;background:#fff;border:1px solid #E5E0F0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;color:#999;font-size:11px;letter-spacing:1px"><th style="padding:8px">DATUM</th><th style="padding:8px">UHRZEIT</th><th style="padding:8px">TERMIN</th><th style="padding:8px">RAUM / SLOT</th><th style="padding:8px">NOTIZ</th><th style="padding:8px">STATUS</th><th style="padding:8px"></th></tr>'+(rows||'<tr><td colspan="7" style="padding:18px;text-align:center;color:#AAA">Noch keine Termine gebucht.</td></tr>')+'</table></div>'
     + (m.extra||'') + '</div>';
 }
 </script>
@@ -14262,5 +14278,287 @@ window.renderGlpFortschritt = function() {
     + '</div></div>';
 };
 </script>
+
+<script>
+// ══ Probanden-Konto: Termine bearbeiten · löschen · hinzufügen · Kommentar · Sprung in den Kalender (BH · Telomer · GLP-1 · AAAging) ══
+(function(){
+  var DAYN = ['','Montag','Dienstag','Mittwoch','Donnerstag','Freitag'];
+  var reg = [];
+  var COLL = {bh:'bh_probanden', tel:'telomer_probanden', glp:'glp_probanden', aaa:'probanden'};
+  var X = window.ACCX = {};
+  function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function toast(m,err){ if(window.toast) window.toast(m,err); else alert(m); }
+  function fns(){ return window._fbFns; }
+  X.can = function(){ return !!((window.isAdmin && window.isAdmin()) || (window.isTrainer && window.isTrainer())); };
+  X.reset = function(){ reg = []; };
+  function weekDay(ds){
+    if(!ds) return null; var d = new Date(ds+'T12:00:00'), dow = d.getDay(); if(isNaN(dow)||dow===0||dow===6) return null;
+    var mon = new Date(d); mon.setDate(d.getDate()-(dow-1));
+    return {week: Math.round((mon - window.START)/(7*86400000)), day: DAYN[dow]};
+  }
+  function probMap(study, id){
+    if(study==='bh') return (window._BH_PROBANDEN||{})[id];
+    if(study==='tel') return (window._TELP||{})[id];
+    if(study==='glp') return (window._GLPP||{})[id];
+    return (window._P?window._P():{})[id];
+  }
+  // ── Kommentar ──
+  X.commentHtml = function(study, id){
+    var p = probMap(study,id)||{}, k = (p.kommentar||'').trim(), can = X.can();
+    return '<div style="background:#FFFBEA;border:1px solid #F1E3A6;border-radius:10px;padding:9px 13px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start">'
+      + '<div style="flex:1;min-width:0"><div style="font-size:10px;color:#9A7B00;letter-spacing:1.5px;margin-bottom:2px">💬 KOMMENTAR</div>'
+      + (k ? '<div style="font-size:13px;white-space:pre-wrap;word-break:break-word">'+esc(k)+'</div>' : '<div style="font-size:12px;color:#aaa;font-style:italic">Noch kein Kommentar.</div>')+'</div>'
+      + (can ? '<button class="btn btn-xs" onclick="ACCX.editComment(\''+study+'\',\''+id+'\')">'+(k?'✎ Bearbeiten':'＋ Kommentar')+'</button>' : '')
+      + '</div>';
+  };
+  X.editComment = function(study,id){
+    var p = probMap(study,id)||{};
+    if(!X.can()) return;
+    if(!window.bhPrompt){ toast('Eingabe nicht verfügbar',true); return; }
+    window.bhPrompt({title:'Kommentar', info:'Freier Kommentar zum Probanden (z. B. Besonderheiten, Absprachen).', label:'Kommentar', multiline:true, value:p.kommentar||'', placeholder:'Kommentar …', onSave: async function(v){
+      try { await fns().updateDoc(fns().doc(window.db,COLL[study],id), {kommentar:(v||'').trim(), updated:Date.now()}); toast('Kommentar gespeichert ✓'); setTimeout(X.refresh,500); }
+      catch(e){ toast('Fehler: '+e.message,true); }
+    }});
+  };
+  // ── Buttons je Terminzeile ──
+  X.btns = function(study, id, a){
+    var i = reg.push({study:study,id:id,a:a})-1, x = a.x||{}, h = '';
+    if(x.jump) h += '<button class="btn btn-xs" title="Direkt zu diesem Termin im Kalender" onclick="ACCX.jump('+i+')">→ Kalender</button>';
+    if(X.can() && x.edit) h += ' <button class="btn btn-xs" title="Termin bearbeiten" onclick="ACCX.openForm('+i+')">✎</button>';
+    if(X.can() && x.del) h += ' <button class="btn btn-xs" title="Termin löschen" style="color:#C8102E" onclick="ACCX.del('+i+')">🗑</button>';
+    return h;
+  };
+  X.addBtn = function(study,id){ return X.can() ? '<button class="btn btn-sm btn-p" onclick="ACCX.openForm(null,\''+study+'\',\''+id+'\')">＋ Termin hinzufügen</button>' : ''; };
+  X.refresh = function(){
+    try{
+      var bo = document.getElementById('bh-acc-overlay');
+      if(bo && bo.style.display!=='none' && window._bhAccId && window.bhRefreshAccount){ window.bhRefreshAccount(); return; }
+      var ov = document.getElementById('acc-overlay');
+      if(ov && ov.style.display!=='none' && window._accCur) window.accOpen(window._accCur.kind, window._accCur.id);
+    }catch(e){}
+  };
+  function closeAcc(study){ if(study==='bh'){ if(window.bhCloseAccount) window.bhCloseAccount(); } else if(window.accClose) window.accClose(); }
+  function flash(texts){
+    setTimeout(function(){
+      try{
+        var root = document.querySelector('.panel.on'); if(!root) return;
+        var all = root.querySelectorAll('*'), hit = null;
+        for(var i=0;i<all.length && !hit;i++){ var e=all[i]; if(e.children.length) continue; var t=(e.textContent||'').trim(); if(!t) continue; for(var j=0;j<texts.length;j++){ if(texts[j] && t.indexOf(texts[j])>-1){ hit=e; break; } } }
+        if(!hit) return;
+        hit.scrollIntoView({block:'center',behavior:'smooth'});
+        var o = hit.style.outline, bg = hit.style.background;
+        hit.style.outline='3px solid #E65100'; hit.style.outlineOffset='2px'; hit.style.background='#FFE7B3';
+        setTimeout(function(){ hit.style.outline=o; hit.style.background=bg; }, 4000);
+      }catch(e){}
+    }, 250);
+  }
+  // ── Sprung in den Kalender ──
+  X.jump = function(i){
+    var r = reg[i]; if(!r) return; var x = r.a.x||{}, j = x.jump; if(!j) return;
+    var p = probMap(r.study, r.id)||{}, names = [p.pid, p.tid, p.lnr].filter(Boolean);
+    closeAcc(r.study);
+    try{
+      if(r.study==='bh'){
+        window.switchStudy('brainhealth');
+        window._bhView = j.view; window._bhW = j.week; window.renderBHCalendar();
+      } else if(r.study==='tel' || r.study==='glp'){
+        var isT = r.study==='tel';
+        window.switchStudy(isT?'telomer':'glp');
+        var btn = document.querySelector('#tab-'+(isT?'tel':'glp')+'-kalender .ttab[onclick*="\''+j.termin+'\'"]');
+        if(isT){ window.setTelTermin(j.termin, btn); window._telCW = j.week; window._telManualNav = true; window.renderTelKalender(); }
+        else { window.setGlpTermin(j.termin, btn); window._glpCW = j.week; window._glpManualNav = true; window.renderGlpKalender(); }
+      } else {
+        window.switchStudy('aaaging');
+        if(j.tab==='recalls'){ window.goTab('recalls', null); }
+        else {
+          var b2 = document.querySelector('.termin-tabs .ttab[onclick*="\''+j.tab+'\'"]');
+          if(b2) window.setTermin(j.tab, b2);
+          window.selW(j.week);
+        }
+      }
+      toast('→ '+r.a.label+' · '+(r.a.ds||'').split('-').reverse().join('.')+(r.a.time?' · '+r.a.time:''));
+      flash(names);
+    }catch(e){ toast('Sprung nicht möglich: '+e.message,true); }
+  };
+  // ── Löschen ──
+  X.del = async function(i){
+    var r = reg[i]; if(!r) return; var x = r.a.x||{}, f = fns();
+    if(!X.can() || !x.del) return;
+    try{
+      if(r.study==='bh'){ await window.delBHBooking(x.delKind, x.bid); }
+      else if(r.study==='tel'){ if(x.legacy) await window.removeTelAssignLegacy(r.id, x.termin); else await window.removeTelBooking(x.bid); }
+      else if(r.study==='glp'){ if(x.legacy) await window.removeGlpAssignLegacy(r.id, x.termin); else await window.removeGlpBooking(x.bid); }
+      else {
+        if(x.coll==='t_bookings') await window.removeTBooking(x.bid);
+        else if(x.coll==='kw27_bookings') await window.removeKW27Booking(x.bid);
+        else if(x.coll==='eeg_bookings' || x.coll==='mrt_bookings'){
+          if(!confirm((x.coll==='eeg_bookings'?'EEG':'MRT')+'-Termin wirklich löschen?')) return;
+          await f.deleteDoc(f.doc(window.db,x.coll,x.bid)); toast('Gelöscht ✓');
+        } else if(x.legacy){
+          if(!confirm(r.a.label+' wirklich entfernen?')) return;
+          await f.updateDoc(f.doc(window.db,'probanden',r.id), Object.assign(legacyClear(r.a.label),{updated:Date.now()})); toast('Termin entfernt ✓');
+        }
+      }
+    }catch(e){ toast('Fehler: '+e.message,true); }
+    setTimeout(X.refresh,600);
+  };
+  function legacyClear(label){
+    var m = {'T0':['t0week','t0day','t0slot'],'T1.1':['t1week11','t1day11','t1slot11'],'T1.2':['t1week12','t1day12','t1slot12'],'T2.1':['t2week11','t2day11','t2slot11'],'T2.2':['t2week12','t2day12','t2slot12'],'T3.1':['t3week11','t3day11','t3slot11'],'T3.2':['t3week12','t3day12','t3slot12']}[label]||[];
+    var o = {}; m.forEach(function(k){ o[k]=null; }); return o;
+  }
+  // ── Formular ──
+  var BH_TYPES = [['intro','Einführungsgespräch'],['t0blut','T0 Blutabnahme'],['fam','Familiarisierung'],['t1blut','T1/T2 Blutabnahme (Mo)'],['t12','T1.2 / T2.2 Termin']];
+  var TG_TYPES = [['T0','T0'],['T1','T1'],['T2','T2']];
+  var AAA_TYPES = [['T0','T0'],['T1.1','T1.1'],['T1.2','T1.2'],['T2.1','T2.1'],['T2.2','T2.2'],['T3.1','T3.1'],['T3.2','T3.2']];
+  function typesOf(study){ return study==='bh'?BH_TYPES:(study==='aaa'?AAA_TYPES:TG_TYPES); }
+  function slotOptions(study, type){
+    if(study==='bh') return (typeof BH_T12_TEMPLATE!=='undefined'?BH_T12_TEMPLATE:[]).map(function(s){ return [s.slot,'Slot '+s.slot+(s.blutStart?' · '+s.blutStart:'')]; });
+    if(study==='aaa'){ var pool = type==='T0' ? (window._T0&&window._T0()) : (/\.1$/.test(type) ? (window._T11&&window._T11()) : (window._T12&&window._T12())); return (pool||[]).map(function(s){ return [s.slot,'Slot '+s.slot+(s.blutStart?' · '+s.blutStart:'')]; }); }
+    return [1,2,3,4].map(function(n){ var base=['08:00','08:00','08:30','08:30'][n-1]; var tm = type==='T1'?base:(function(){ var p=base.split(':').map(Number), m=p[0]*60+p[1]-15; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); })(); return [n,'Slot '+n+' · '+tm]; });
+  }
+  function fieldsOf(study,type){
+    var f = {date:true, time:false, slot:false, room:false, note:true};
+    if(study==='bh'){ f.time = (type==='intro'||type==='t0blut'||type==='fam'||type==='t1blut'||type==='t0einschluss'); f.slot = type==='t12'; f.room = type==='t1blut'; }
+    else { f.slot = true; if(study==='aaa' && type==='T0') f.note=false; }
+    return f;
+  }
+  var ST = null;   // aktueller Formular-Zustand
+  X.openForm = function(i, study, id){
+    if(!X.can()) return;
+    var r = (i===null||i===undefined) ? null : reg[i];
+    ST = r ? {study:r.study,id:r.id,a:r.a,x:r.a.x||{},edit:true} : {study:study,id:id,a:null,x:{},edit:false};
+    var m = document.getElementById('accx-modal');
+    if(!m){
+      m = document.createElement('div'); m.id='accx-modal';
+      m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:950;display:none;align-items:center;justify-content:center;padding:14px';
+      m.onclick = function(e){ if(e.target===m) X.closeForm(); };
+      document.body.appendChild(m);
+    }
+    var types = typesOf(ST.study), x = ST.x, a = ST.a;
+    var curType = ST.edit ? (x.type||types[0][0]) : types[0][0];
+    var opts = types.map(function(t){ return '<option value="'+t[0]+'"'+(t[0]===curType?' selected':'')+'>'+esc(t[1])+'</option>'; }).join('');
+    var inp = 'style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #D5D0E3;border-radius:8px;font-size:13px"';
+    var lab = 'style="font-size:11px;color:#777;margin:9px 0 3px;letter-spacing:.5px"';
+    m.innerHTML = '<div style="background:#fff;border-radius:14px;padding:18px 20px;width:100%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+      + '<div style="font-weight:800;font-size:16px;margin-bottom:4px">'+(ST.edit?'✎ Termin bearbeiten':'＋ Termin hinzufügen')+'</div>'
+      + '<div id="accx-info" style="font-size:12px;color:#888"></div>'
+      + '<div '+lab+'>TERMIN-ART</div><select id="accx-type" '+inp+(ST.edit?' disabled':'')+' onchange="ACCX.onType()">'+opts+'</select>'
+      + '<div id="accx-w-date"><div '+lab+'>DATUM (Mo–Fr)</div><input type="date" id="accx-date" '+inp+' onchange="ACCX.onType(true)"></div>'
+      + '<div id="accx-w-time"><div '+lab+'>UHRZEIT</div><input type="time" id="accx-time" step="300" '+inp+'></div>'
+      + '<div id="accx-w-slot"><div '+lab+'>SLOT</div><select id="accx-slot" '+inp+'></select></div>'
+      + '<div id="accx-w-room"><div '+lab+'>RAUM</div><select id="accx-room" '+inp+'>'+(typeof BH_T1_ROOMS!=='undefined'?BH_T1_ROOMS:[]).map(function(rm){ return '<option>'+esc(rm)+'</option>'; }).join('')+'</select></div>'
+      + '<div id="accx-w-note"><div '+lab+'>NOTIZ (optional)</div><textarea id="accx-note" rows="2" '+inp+'></textarea></div>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn btn-sm" onclick="ACCX.closeForm()">Abbrechen</button><button class="btn btn-sm btn-p" onclick="ACCX.save()">Speichern</button></div></div>';
+    m.style.display='flex';
+    // Vorbelegung
+    if(ST.edit){
+      document.getElementById('accx-date').value = a.ds||'';
+      if(x.time!==undefined) document.getElementById('accx-time').value = x.time||a.time||'';
+      if(x.room) document.getElementById('accx-room').value = x.room;
+      document.getElementById('accx-note').value = x.note||'';
+    }
+    X.onType(false, ST.edit ? x.slot : null);
+    var P = probMap(ST.study, ST.id)||{};
+    document.getElementById('accx-info').textContent = 'Proband: '+(P.pid||P.tid||P.lnr||'—');
+  };
+  X.onType = function(dateChanged, preSlot){
+    if(!ST) return;
+    var type = document.getElementById('accx-type').value, f = fieldsOf(ST.study,type);
+    ['time','slot','room','note'].forEach(function(k){ var e=document.getElementById('accx-w-'+k); if(e) e.style.display = f[k]?'':'none'; });
+    var sel = document.getElementById('accx-slot'), cur = preSlot!=null ? String(preSlot) : sel.value;
+    sel.innerHTML = slotOptions(ST.study,type).map(function(o){ return '<option value="'+o[0]+'">'+esc(o[1])+'</option>'; }).join('');
+    if(cur) sel.value = cur;
+  };
+  X.closeForm = function(){ var m=document.getElementById('accx-modal'); if(m) m.style.display='none'; ST=null; };
+  X.save = async function(){
+    if(!ST || !X.can()) return;
+    var st = ST, study = st.study, id = st.id, x = st.x, f = fns(), db = window.db;
+    var type = document.getElementById('accx-type').value;
+    var ds = document.getElementById('accx-date').value, wd = weekDay(ds);
+    if(!wd){ toast('Bitte ein Datum Mo–Fr wählen',true); return; }
+    var time = (document.getElementById('accx-time').value||'').trim();
+    var slot = Number(document.getElementById('accx-slot').value)||null;
+    var room = document.getElementById('accx-room').value;
+    var note = (document.getElementById('accx-note').value||'').trim();
+    var fl = fieldsOf(study,type);
+    if(fl.time && !time){ toast('Bitte Uhrzeit angeben',true); return; }
+    if(fl.slot && !slot){ toast('Bitte Slot wählen',true); return; }
+    var P = probMap(study,id)||{};
+    try{
+      if(study==='bh'){
+        var BHT0 = window._BH_T0_BOOKINGS||{}, T1 = window._BH_T1_BOOKINGS||{}, T12 = window._BH_T12_BOOKINGS||{}, FAM = window._BH_FAM_BOOKINGS||{};
+        var own = st.edit ? x.bid : null, coll, data, args, kind = type;
+        if(st.edit && x.ck==='t0einschluss') kind='t0einschluss';
+        if(kind==='t0blut'){ coll='bh_t0_bookings'; data={pid:id,date:ds,time:time,kind:'blut'}; args=[ds,time];
+          if(Object.keys(BHT0).some(function(k){ var b=BHT0[k]; return k!==own && b.kind!=='einschluss' && b.date===ds && b.time===time; })){ toast('Slot ist bereits belegt',true); return; } }
+        else if(kind==='t0einschluss'){ coll='bh_t0_bookings'; data={pid:id,date:ds,time:time,kind:'einschluss'}; args=[ds,time]; }
+        else if(kind==='intro'){ coll='bh_intro_bookings'; data={pid:id,date:ds,time:time}; args=[ds,time]; }
+        if(kind==='intro'||kind==='t0einschluss'){
+          var cap = window.bhIntroDoubleOfDate ? (bhIntroDoubleOfDate(ds)?2:1) : 1;
+          var others = (window.bhIntroGetBookings?bhIntroGetBookings(ds,time):[]).filter(function(e){ return e.b._id!==own; });
+          if(others.length>=cap){ toast('Slot ist bereits belegt',true); return; }
+        }
+        else if(kind==='t1blut'){ coll='bh_t1_bookings'; data={pid:id,week:wd.week,room:room,time:time}; args=[wd.week,room,time];
+          if(Object.keys(T1).some(function(k){ var b=T1[k], w=window._bhNormWeek?_bhNormWeek(b):b.week; return k!==own && w===wd.week && b.room===room && b.time===time; })){ toast('Slot ist bereits belegt',true); return; } }
+        else if(kind==='t12'){ coll='bh_t12_bookings'; data={pid:id,week:wd.week,day:wd.day,slot:slot}; args=[wd.week,wd.day,slot];
+          if(Object.keys(T12).some(function(k){ var b=T12[k], w=window._bhNormWeek?_bhNormWeek(b):b.week; return k!==own && w===wd.week && b.day===wd.day && Number(b.slot)===slot; })){ toast('Slot ist bereits belegt',true); return; } }
+        else if(kind==='fam'){ coll='bh_fam_bookings'; data={pid:id,week:wd.week,day:wd.day,time:time}; args=[wd.week,wd.day,time];
+          if(Object.keys(FAM).some(function(k){ var b=FAM[k], w=window._bhNormWeek?_bhNormWeek(b):b.week; return k!==own && w===wd.week && b.day===wd.day && b.time===time; })){ toast('Slot ist bereits belegt',true); return; } }
+        if(!st.edit){
+          var same = (window._BH_PROBANDEN||{})[id] && (window.bhAppointmentsByProband?bhAppointmentsByProband()[id]||[]:[]).filter(function(a){ return a.x && a.x.type===type; });
+          if(same && same.length && !confirm('Für diesen Probanden gibt es bereits einen Termin dieser Art. Trotzdem zusätzlich anlegen?')) return;
+        }
+        var blk = window.bhBlockedFor ? bhBlockedFor.apply(null,[kind].concat(args)) : null;
+        if(blk && !confirm('🔒 Dieser Slot ist gesperrt'+(blk.reason?' ('+blk.reason+')':'')+'. Trotzdem speichern?')) return;
+        data.note = note; data.updated = Date.now();
+        if(st.edit) await f.updateDoc(f.doc(db,coll,own), data); else await f.addDoc(f.collection(db,coll), Object.assign({created:Date.now()},data));
+      }
+      else if(study==='tel' || study==='glp'){
+        var isT = study==='tel', coll2 = isT?'tel_bookings':'glp_bookings', BK = (isT?window._TEL_BOOKINGS:window._GLP_BOOKINGS)||{}, own2 = st.edit && x.bid ? x.bid : null;
+        if(Object.keys(BK).some(function(k){ var b=BK[k]; return k!==own2 && b.week===wd.week && b.day===wd.day && Number(b.slot)===slot; })){ toast('Slot ist bereits belegt',true); return; }
+        if(st.edit && x.legacy){
+          var t = x.termin.toLowerCase(), upd = {updated:Date.now()}; upd[t+'week']=wd.week; upd[t+'day']=wd.day; upd[t+'slot']=slot;
+          await f.updateDoc(f.doc(db,isT?'telomer_probanden':'glp_probanden',id), upd);
+        } else if(st.edit){
+          await f.updateDoc(f.doc(db,coll2,own2), {week:wd.week, day:wd.day, slot:slot, note:note, updated:Date.now()});
+        } else {
+          var ex = Object.keys(BK).some(function(k){ return BK[k].probandId===id && BK[k].termin===type; }) || (P[type.toLowerCase()+'day'] && P[type.toLowerCase()+'slot']!=null);
+          if(ex){ toast(type+' existiert bereits – bitte den vorhandenen Termin bearbeiten',true); return; }
+          await f.addDoc(f.collection(db,coll2), {termin:type, week:wd.week, day:wd.day, slot:slot, probandId:id, tid:P.tid||'', lnr:P.lnr||'', note:note, created:Date.now()});
+        }
+      }
+      else { // aaa
+        var TB = window._T_BOOKINGS||{}, first = /\.1$/.test(type), subKey = first?'T1.1':'T1.2', tType = type==='T0'?'T0':type.split('.')[0];
+        var own3 = st.edit && x.coll==='t_bookings' ? x.bid : null;
+        if(type==='T0'){
+          var Pm = window._P?window._P():{};
+          if(Object.keys(Pm).some(function(k){ var q=Pm[k]; return k!==id && q.t0week===wd.week && q.t0day===wd.day && Number(q.t0slot)===slot; })){ toast('T0-Slot ist bereits belegt',true); return; }
+          await f.updateDoc(f.doc(db,'probanden',id), {t0week:wd.week, t0day:wd.day, t0slot:slot, updated:Date.now()});
+        } else {
+          if(Object.keys(TB).some(function(k){ var b=TB[k]; return k!==own3 && b.sub===subKey && b.week===wd.week && b.day===wd.day && Number(b.slot)===slot; })){ toast('Slot ist bereits belegt',true); return; }
+          if(st.edit && own3){ await f.updateDoc(f.doc(db,'t_bookings',own3), {week:wd.week, day:wd.day, slot:slot, note:note, updated:Date.now()}); }
+          else {
+            var lbl = type, haveLbl = (window._accCur && window.accDataAaa ? (accDataAaa(id)||{events:[]}).events : []).some(function(e){ return e.label===lbl; });
+            if(!st.edit && haveLbl){ toast(lbl+' existiert bereits – bitte den vorhandenen Termin bearbeiten',true); return; }
+            await f.addDoc(f.collection(db,'t_bookings'), {termin:tType, sub:subKey, week:wd.week, day:wd.day, slot:slot, pid:P.pid||'', lnr:P.lnr||'', probandId:id, note:note, created:Date.now()});
+            if(st.edit && x.legacy) await f.updateDoc(f.doc(db,'probanden',id), Object.assign(legacyClear(st.a.label),{updated:Date.now()}));
+          }
+        }
+      }
+      X.closeForm(); toast('Gespeichert ✓'); setTimeout(X.refresh,600);
+    }catch(e){ toast('Fehler: '+e.message,true); }
+  };
+  // Konto automatisch aktualisieren, wenn sich Kalenderdaten ändern
+  window.addEventListener('load', function(){
+    ['renderTelKalender','renderGlpKalender','_renderWeek'].forEach(function(n){
+      var o = window[n]; if(typeof o!=='function' || o.__accx) return;
+      var w = function(){ var r = o.apply(this,arguments); try{ clearTimeout(w._t); w._t = setTimeout(X.refresh,80); }catch(e){} return r; };
+      w.__accx = true; window[n] = w;
+    });
+  });
+})();
+
+</script>
+<style>#bh-gen-modal.open,#bh-book-modal.open{z-index:950}</style>
 </body>
 </html>
