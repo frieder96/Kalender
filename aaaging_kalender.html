@@ -8401,9 +8401,12 @@ function _accTelGlpTime(termin, slot, custom){
 function accDataTelGlp(kind,id){
   var isTel = kind==='tel', TP = (isTel?window._TELP:window._GLPP)||{}, tp = TP[id]; if(!tp) return null;
   var BK = (isTel?window._TEL_BOOKINGS:window._GLP_BOOKINGS)||{}, ER = (isTel?window._TEL_ERINNERUNGEN:window._GLP_ERINNERUNGEN)||{};
-  var events = [], T = {};
+  var events = [], T = {}, warn = [];
   ['T0','T1','T2'].forEach(function(t){
-    var bk = Object.values(BK).find(function(b){ return b.probandId===id && b.termin===t; }), w, day, slot, cs=null;
+    var bk = window._bkPick(BK, id, t), w, day, slot, cs=null;
+    var nb = Object.values(BK).filter(function(b){ return b.probandId===id && b.termin===t; }).length;
+    if(nb>1) warn.push(t+': '+nb+' Buchungen vorhanden – es zählt die neueste (alte bitte löschen)');
+    if(bk && tp[t.toLowerCase()+'week']!=null && tp[t.toLowerCase()+'day'] && (tp[t.toLowerCase()+'week']!==bk.week || tp[t.toLowerCase()+'day']!==bk.day)) warn.push(t+': zusätzlich alter Eintrag im Probandenfeld ('+tp[t.toLowerCase()+'day']+', Woche '+tp[t.toLowerCase()+'week']+') – wird ignoriert');
     if(bk){ w=bk.week; day=bk.day; slot=bk.slot; cs=bk.customStartTime||null; }
     else { w = tp[t.toLowerCase()+'week']; day = tp[t.toLowerCase()+'day']; slot = tp[t.toLowerCase()+'slot']; }
     var ds = _accDs(w,day); if(!ds) return;
@@ -8429,7 +8432,7 @@ function accDataTelGlp(kind,id){
   extra += '<div style="font-weight:700;margin:14px 0 6px">📞 Erinnerungen / Nachverfolgung'+(drop?' <span style="background:#FDEBEB;color:#C8102E;border-radius:99px;padding:1px 9px;font-size:11px">Dropout</span>':'')+'</div>'
     + (calc.length?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+calc.map(function(c){ return '<div style="background:#fff;border:1px solid #E5E0F0;border-radius:10px;padding:7px 12px"><div style="font-size:10px;color:#999;letter-spacing:1px">'+c[0].toUpperCase()+'</div><div style="font-weight:700">'+c[1]+'</div></div>'; }).join('')+'</div>':'')
     + '<div style="overflow-x:auto;background:#fff;border:1px solid #E5E0F0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;color:#999;font-size:11px;letter-spacing:1px"><th style="padding:8px">ERINNERUNG</th><th style="padding:8px">STATUS</th><th style="padding:8px">KONTAKT</th><th style="padding:8px">KÜRZEL</th><th style="padding:8px">ANMERKUNG</th></tr>'+erRows+'</table></div>';
-  return {kind:kind, color:isTel?'#4A2A1F':'#0F4A46', avatar:tp.tid||'—', title:tp.tid||'—', lnr:tp.lnr||'', sub:(isTel?'Telomer':'GLP-1')+'-Proband'+(tp.notiz?' · '+tp.notiz:''), aufpassen:!!tp.aufpassen, types:[['T0','t0','🩸'],['T1','t1','🩸'],['T2','t2','🩸']], events:events, extra:extra, editJs:(isTel?'openEditTelProband':'openEditGlpProband')+"('"+id+"')", isAdminEdit:true};
+  return {kind:kind, color:isTel?'#4A2A1F':'#0F4A46', avatar:tp.tid||'—', title:tp.tid||'—', lnr:tp.lnr||'', sub:(isTel?'Telomer':'GLP-1')+'-Proband'+(tp.notiz?' · '+tp.notiz:''), aufpassen:!!tp.aufpassen, flag:warn.length?('⚠️ '+warn.join(' · ')):'', types:[['T0','t0','🩸'],['T1','t1','🩸'],['T2','t2','🩸']], events:events, extra:extra, editJs:(isTel?'openEditTelProband':'openEditGlpProband')+"('"+id+"')", isAdminEdit:true};
 }
 function accDataAaa(id){
   var p = (window._P?window._P():{})[id]; if(!p) return null;
@@ -12128,7 +12131,7 @@ window.renderTelProbanden = function() {
     // Helper: ermittelt {day, week} für T0/T1/T2 — entweder aus tel_bookings oder Legacy-Feldern
     function getTermin(termin) {
       var TB = window._TEL_BOOKINGS || {};
-      var bk = Object.values(TB).find(function(b){ return b.probandId===tp._id && b.termin===termin; });
+      var bk = window._bkPick(TB, tp._id, termin);
       if(bk) return {day:bk.day, week:bk.week};
       var wField = termin==='T0' ? tp.t0week : termin==='T1' ? tp.t1week : tp.t2week;
       var dField = termin==='T0' ? tp.t0day  : termin==='T1' ? tp.t1day  : tp.t2day;
@@ -12171,7 +12174,7 @@ window.exportTelProbanden = function() {
 
   // Helper: liefert {week, day, slot, customStartTime, termin} für einen Termin
   function getTerminData(tp, termin) {
-    var bk = Object.values(TEL_BK).find(function(b){ return b.probandId===tp._id && b.termin===termin; });
+    var bk = window._bkPick(TEL_BK, tp._id, termin);
     if(bk && bk.week !== undefined && bk.day) return {week:bk.week, day:bk.day, slot:bk.slot, customStart:bk.customStartTime||null, source:'neu'};
     var w = termin==='T0' ? tp.t0week : termin==='T1' ? tp.t1week : tp.t2week;
     var d = termin==='T0' ? tp.t0day  : termin==='T1' ? tp.t1day  : tp.t2day;
@@ -12337,7 +12340,7 @@ window.renderTelErinnerungen = function() {
   }
 
   function getTerminInfo(tp, termin) {
-    var bk = Object.values(TEL_BK).find(function(b){ return b.probandId===tp._id && b.termin===termin; });
+    var bk = window._bkPick(TEL_BK, tp._id, termin);
     if(bk && bk.week !== undefined && bk.day) return {week:bk.week, day:bk.day, time:getTelBookingTime(bk)};
     var w = termin==='T0' ? tp.t0week : termin==='T1' ? tp.t1week : tp.t2week;
     var d = termin==='T0' ? tp.t0day  : termin==='T1' ? tp.t1day  : tp.t2day;
@@ -12677,7 +12680,7 @@ window.renderTelMonat = function(){
     return def ? (isT1 ? def.blutStart : def.inviteTime) : '';
   }
   function info(tp, termin){
-    var bk = Object.values(TEL_BK).find(function(b){ return b.probandId===tp._id && b.termin===termin; });
+    var bk = window._bkPick(TEL_BK, tp._id, termin);
     if(bk && bk.week!==undefined && bk.day) return {week:bk.week, day:bk.day, time:bkTime(bk)};
     var w = termin==='T0'?tp.t0week:termin==='T1'?tp.t1week:tp.t2week, d = termin==='T0'?tp.t0day:termin==='T1'?tp.t1day:tp.t2day;
     if(w!==undefined && w!==null && d) return {week:w, day:d, time:''};
@@ -13608,7 +13611,7 @@ window.renderGlpProbanden = function() {
     // Helper: ermittelt {day, week} für T0/T1/T2 — entweder aus glp_bookings oder Legacy-Feldern
     function getTermin(termin) {
       var TB = window._GLP_BOOKINGS || {};
-      var bk = Object.values(TB).find(function(b){ return b.probandId===tp._id && b.termin===termin; });
+      var bk = window._bkPick(TB, tp._id, termin);
       if(bk) return {day:bk.day, week:bk.week};
       var wField = termin==='T0' ? tp.t0week : termin==='T1' ? tp.t1week : tp.t2week;
       var dField = termin==='T0' ? tp.t0day  : termin==='T1' ? tp.t1day  : tp.t2day;
@@ -13651,7 +13654,7 @@ window.exportGlpProbanden = function() {
 
   // Helper: liefert {week, day, slot, customStartTime, termin} für einen Termin
   function getTerminData(tp, termin) {
-    var bk = Object.values(GLP_BK).find(function(b){ return b.probandId===tp._id && b.termin===termin; });
+    var bk = window._bkPick(GLP_BK, tp._id, termin);
     if(bk && bk.week !== undefined && bk.day) return {week:bk.week, day:bk.day, slot:bk.slot, customStart:bk.customStartTime||null, source:'neu'};
     var w = termin==='T0' ? tp.t0week : termin==='T1' ? tp.t1week : tp.t2week;
     var d = termin==='T0' ? tp.t0day  : termin==='T1' ? tp.t1day  : tp.t2day;
@@ -13818,7 +13821,7 @@ window.renderGlpErinnerungen = function() {
   }
 
   function getTerminInfo(tp, termin) {
-    var bk = Object.values(GLP_BK).find(function(b){ return b.probandId===tp._id && b.termin===termin; });
+    var bk = window._bkPick(GLP_BK, tp._id, termin);
     if(bk && bk.week !== undefined && bk.day) return {week:bk.week, day:bk.day, time:getGlpBookingTime(bk)};
     var w = termin==='T0' ? tp.t0week : termin==='T1' ? tp.t1week : tp.t2week;
     var d = termin==='T0' ? tp.t0day  : termin==='T1' ? tp.t1day  : tp.t2day;
@@ -14281,6 +14284,13 @@ window.renderGlpFortschritt = function() {
 
 <script>
 // ══ Probanden-Konto: Termine bearbeiten · löschen · hinzufügen · Kommentar · Sprung in den Kalender (BH · Telomer · GLP-1 · AAAging) ══
+// Mehrere Buchungen desselben Probanden+Termins (z. B. alter + neuer T0): immer die NEUESTE verwenden
+window._bkPick = function(map, probandId, termin){
+  var best = null;
+  Object.keys(map||{}).forEach(function(k){ var b = map[k]; if(!b || b.probandId!==probandId || b.termin!==termin) return;
+    if(!best || (b.created||0) > (best.created||0) || ((b.created||0)===(best.created||0) && (b.updated||0) > (best.updated||0))) best = b; });
+  return best;
+};
 (function(){
   var DAYN = ['','Montag','Dienstag','Mittwoch','Donnerstag','Freitag'];
   var reg = [];
