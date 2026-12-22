@@ -1230,6 +1230,7 @@ body{background:var(--g1);color:var(--bk);font-family:'Source Sans 3',sans-serif
           <button class="btn btn-sm" onclick="exportTelProbanden()" style="background:#2A2A4A;color:#fff;border-color:#2A2A4A">⬇️ Export (Excel)</button>
         </div>
       </div>
+      <input type="text" id="tel-proband-q" placeholder="🔍 TEL-ID oder Laufnr. suchen…" oninput="window.renderTelProbanden()" style="width:100%;max-width:340px;box-sizing:border-box;padding:8px 12px;border:1px solid var(--bd,#D5D0E3);border-radius:8px;font-size:13px;margin:2px 0 8px">
       <div id="tel-proband-list" style="padding:4px 0"></div>
     </div>
 
@@ -1275,6 +1276,7 @@ body{background:var(--g1);color:var(--bk);font-family:'Source Sans 3',sans-serif
           <button class="btn btn-sm" onclick="exportGlpProbanden()" style="background:#2A2A4A;color:#fff;border-color:#2A2A4A">⬇️ Export (Excel)</button>
         </div>
       </div>
+      <input type="text" id="glp-proband-q" placeholder="🔍 GLP-ID oder Laufnr. suchen…" oninput="window.renderGlpProbanden()" style="width:100%;max-width:340px;box-sizing:border-box;padding:8px 12px;border:1px solid var(--bd,#D5D0E3);border-radius:8px;font-size:13px;margin:2px 0 8px">
       <div id="glp-proband-list" style="padding:4px 0"></div>
     </div>
 
@@ -8403,17 +8405,31 @@ function accDataTelGlp(kind,id){
   var BK = (isTel?window._TEL_BOOKINGS:window._GLP_BOOKINGS)||{}, ER = (isTel?window._TEL_ERINNERUNGEN:window._GLP_ERINNERUNGEN)||{};
   var events = [], T = {}, warn = [];
   ['T0','T1','T2'].forEach(function(t){
-    var bk = window._bkPick(BK, id, t), w, day, slot, cs=null;
-    var nb = Object.values(BK).filter(function(b){ return b.probandId===id && b.termin===t; }).length;
-    if(nb>1) warn.push(t+': '+nb+' Buchungen vorhanden – es zählt die neueste (alte bitte löschen)');
-    if(bk && tp[t.toLowerCase()+'week']!=null && tp[t.toLowerCase()+'day'] && (tp[t.toLowerCase()+'week']!==bk.week || tp[t.toLowerCase()+'day']!==bk.day)) warn.push(t+': zusätzlich alter Eintrag im Probandenfeld ('+tp[t.toLowerCase()+'day']+', Woche '+tp[t.toLowerCase()+'week']+') – wird ignoriert');
-    if(bk){ w=bk.week; day=bk.day; slot=bk.slot; cs=bk.customStartTime||null; }
-    else { w = tp[t.toLowerCase()+'week']; day = tp[t.toLowerCase()+'day']; slot = tp[t.toLowerCase()+'slot']; }
-    var ds = _accDs(w,day); if(!ds) return;
-    var dup = bk ? Object.values(BK).filter(function(b){ return b.week===bk.week && b.day===bk.day && Number(b.slot)===Number(bk.slot); }).length>1 : false;
-    T[t] = ds;
-    events.push({ds:ds, time:_accTelGlpTime(t,slot,cs), label:t, kind:t.toLowerCase(), room:slot?('Slot '+slot):'', note:(bk&&bk.note)||'', dup:dup,
-      x:{type:t, termin:t, bid:bk?bk._id:null, legacy:!bk, slot:slot, note:(bk&&bk.note)||'', edit:true, del:true, jump:{termin:t, week:w}}});
+    var tl = t.toLowerCase();
+    var list = Object.values(BK).filter(function(b){ return b.probandId===id && b.termin===t; }).sort(function(a,b){ return (a.created||0)-(b.created||0); });
+    var bk = window._bkPick(BK, id, t);
+    var lw = tp[tl+'week'], ld = tp[tl+'day'], ls = tp[tl+'slot'], hasLegacy = lw!=null && !!ld;
+    if(list.length>1) warn.push(t+': '+list.length+' Buchungen vorhanden – es zählt die neueste (die älteren unten mit 🗑 löschen)');
+    if(bk && hasLegacy) warn.push(t+': zusätzlich alter Eintrag im Probandenfeld – wird ignoriert (unten mit 🗑 löschen)');
+    // jede Buchung als eigene Zeile, damit jede einzeln gelöscht werden kann (auch ungültige ohne Datum)
+    list.forEach(function(b){
+      var ds = _accDs(b.week,b.day), bad = !ds; if(bad) ds = '1970-01-01';
+      var picked = (b===bk), note = (b.note||'');
+      if(bad) note = '⚠ ungültig (Woche/Tag fehlt) – bitte löschen';
+      else if(!picked) note = '⚠ älter – wird ignoriert'+(note?' · '+note:'');
+      if(picked && !bad) T[t] = ds;
+      var dup = !bad && Object.values(BK).filter(function(o){ return o.week===b.week && o.day===b.day && Number(o.slot)===Number(b.slot); }).length>1;
+      events.push({ds:ds, time:bad?'':_accTelGlpTime(t,b.slot,b.customStartTime||null), label:t, kind:tl, room:b.slot?('Slot '+b.slot):'', note:note, dup:dup,
+        x:{type:t, termin:t, bid:b._id, legacy:false, slot:b.slot, note:b.note||'', edit:true, del:true, jump:bad?null:{termin:t, week:b.week}}});
+    });
+    if(hasLegacy){
+      var lds = _accDs(lw,ld);
+      if(lds){
+        if(!bk) T[t] = lds;
+        events.push({ds:lds, time:_accTelGlpTime(t,ls,null), label:t, kind:tl, room:ls?('Slot '+ls):'', note:bk?'⚠ Altlast im Probandenfeld – wird ignoriert':'', dup:false,
+          x:{type:t, termin:t, bid:null, legacy:true, slot:ls, note:'', edit:true, del:true, jump:{termin:t, week:lw}}});
+      }
+    }
   });
   // berechnete Zielwochen
   var extra = '';
@@ -12104,6 +12120,9 @@ window.renderTelProbanden = function() {
   var tps = Object.values(window._TELP||{}).sort(function(a,b){
     return (parseInt((a.tid||'').replace(/\D/g,''))||0) - (parseInt((b.tid||'').replace(/\D/g,''))||0);
   });
+  var _q = ((document.getElementById('tel-proband-q')||{}).value||'').trim().toLowerCase();
+  if(_q && tps.length){ tps = tps.filter(function(t){ return [t.tid,t.lnr,t.notiz,t.kommentar].join(' ').toLowerCase().indexOf(_q)>=0; });
+    if(!tps.length){ el.innerHTML = '<div style="padding:30px;text-align:center;color:#888;font-style:italic">Kein Proband gefunden.</div>'; return; } }
   if(!tps.length){
     el.innerHTML = '<div style="padding:40px;text-align:center;color:#888;font-style:italic">Noch keine Telomer-Probanden angelegt.</div>';
     return;
@@ -13584,6 +13603,9 @@ window.renderGlpProbanden = function() {
   var tps = Object.values(window._GLPP||{}).sort(function(a,b){
     return (parseInt((a.tid||'').replace(/\D/g,''))||0) - (parseInt((b.tid||'').replace(/\D/g,''))||0);
   });
+  var _q = ((document.getElementById('glp-proband-q')||{}).value||'').trim().toLowerCase();
+  if(_q && tps.length){ tps = tps.filter(function(t){ return [t.tid,t.lnr,t.notiz,t.kommentar].join(' ').toLowerCase().indexOf(_q)>=0; });
+    if(!tps.length){ el.innerHTML = '<div style="padding:30px;text-align:center;color:#888;font-style:italic">Kein Proband gefunden.</div>'; return; } }
   if(!tps.length){
     el.innerHTML = '<div style="padding:40px;text-align:center;color:#888;font-style:italic">Noch keine GLP-1-Probanden angelegt.</div>';
     return;
